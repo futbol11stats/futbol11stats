@@ -126,7 +126,7 @@ const leyItem = (icon: ReactNode, label: string, color?: string): ReactNode => (
   </span>
 )
 export const leyGoleadorTemp = (<>{leyItem(<Balon size={12} />, 'valor: goles', 'var(--e4)')}{leyItem(null, 'PJ: partidos jugados')}{leyItem(<Balon size={12} />, '/PJ: media de goles', 'var(--e3)')}{leyItem(null, 'con gol: partidos en los que marcó')}{leyItem(<Reloj size={12} />, 'minutos por gol')}</>)
-export const leyPorteroTemp = (<>{leyItem(<Guante size={12} />, 'valor: porterías a cero', 'var(--amber)')}{leyItem(null, 'PJ: partidos jugados')}{leyItem(<Balon size={12} />, 'goles encajados', 'var(--e0)')}{leyItem(null, 'enc/PJ · % a cero')}</>)
+export const leyPorteroTemp = (<>{leyItem(<Guante size={12} />, 'valor: porterías a cero', 'var(--amber)')}{leyItem(null, 'PJ: partidos como portero')}{leyItem(<Balon size={12} />, 'goles encajados', 'var(--e0)')}{leyItem(null, 'enc/PJ · % a cero')}</>)
 export const leyFantasyTemp = (<>{leyItem(null, 'valor: puntos fantasy acumulados')}{leyItem(null, '⌀ media por partido')}{leyItem(null, 'PJ: partidos jugados')}{leyItem(<Balon size={12} />, 'goles', 'var(--e3)')}</>)
 // OJO con 'máx / mín': datosEloTemp pinta elo_max/elo_min de web_top_jugadores, que desde 2026-09-23
 // son la horquilla de CARRERA (antes venían vacíos y salía '—'). La leyenda decía "de la temporada"

@@ -335,7 +335,7 @@ export default async function FichaCompeticionV2({ categoria, slugComp, slugGrup
         valor: j.goles ?? 0, valorColor: 'var(--amber)', barPct: ((j.goles ?? 0) / max) * 100,
         extra: datosPorteroTemp(j),
       })),
-      leyenda: <>{leyPorteroTemp} Elegibles desde la J3 (≥65 % de jornadas, media ≥60′).</>,
+      leyenda: <>{leyPorteroTemp} Elegibles desde la J3 (≥65 % de jornadas, media ≥60′ como portero del partido).</>,
     }
   } else if (topTemp && tabEf === 'top10-elo-jugadores-temporada') {
     rankView = {
