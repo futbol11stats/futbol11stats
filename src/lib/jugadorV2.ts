@@ -39,7 +39,7 @@ export async function getJugadorV2(cod: string): Promise<JugadorFicha | null> {
     const { data, error } = await supabase.from('web_jugador').select(COLS_JUGADOR).eq('codjugador', cod).limit(1).maybeSingle()
     if (error) throw error   // no cachear null por un error transitorio -> 404 falso persistente (ver checklist)
     return (data as unknown as JugadorFicha) || null
-  }, ['getJugadorV2', 'v1', hashCols(COLS_JUGADOR), cod], cod)   // clave derivada del select (hashCols(COLS_JUGADOR) auto-invalida al cambiar columnas; antes 'rating-serie' a mano); 'v1' = versión de lógica (bump manual solo si cambia la transformación post-fetch).
+  }, ['getJugadorV2', 'v2-poblacion', hashCols(COLS_JUGADOR), cod], cod)   // clave derivada del select (hashCols(COLS_JUGADOR) auto-invalida al cambiar columnas; antes 'rating-serie' a mano); 'v1' = versión de lógica (bump manual solo si cambia la transformación post-fetch).
 }
 
 export type CarreraRow = {
@@ -96,7 +96,7 @@ export async function getCarreraV2(cod: string): Promise<CarreraRow[]> {
     // 'v2-factor-cat': mismas columnas, VALORES nuevos -> hashCols no lo ve. El pipeline reordena
     // rank_general_temp/_season, rank_sub23_season y rank_juvenil_season por puntos × factor de nivel de la
     // categoría; sin el bump la ficha seguiría sirviendo los puestos viejos desde la caché de datos.
-  }, ['getCarreraV2', 'v2-factor-cat', hashCols(`${COLS_CARRERA}, convocatorias`), cod], cod)
+  }, ['getCarreraV2', 'v3-poblacion', hashCols(`${COLS_CARRERA}, convocatorias`), cod], cod)
 }
 
 export async function getActuacionesV2(cod: string): Promise<any[]> {
