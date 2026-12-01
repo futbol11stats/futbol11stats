@@ -94,7 +94,7 @@ El puesto **general**, el **Sub-23** y el **Juvenil** comparan a jugadores de ca
 
 ### XI Óptimo
 
-El **once ideal** de una jornada o de una temporada: los once jugadores con mejor puntuación fantasy respetando una alineación posible, con un portero, defensas, centrocampistas y delanteros. Cuando el once abarca varias competiciones a la vez, las puntuaciones se **normalizan entre grupos** antes de compararlas, para que no lo copen siempre los de la categoría que más puntos reparte.
+El **once ideal** de una jornada o de una temporada: los once jugadores con más puntos fantasy en una alineación posible —un portero y la formación que más puntos suma entre 4-3-3, 4-4-2, 3-5-2, 5-3-2, 5-4-1, 5-2-3, 4-5-1 y 3-4-3—, con **un máximo de tres jugadores por club**, salvo en el once de un solo partido (una final), que no lleva ese tope. En el once de temporada cuenta la media de puntos por jornada disputada de su grupo, para comparar grupos de distinto tamaño. A igualdad de puntos entra quien tenga menos compañeros de club ya en el once; si sigue el empate, el de equipo peor clasificado en su grupo tras esa jornada, en proporción al número de equipos del grupo, y si aún persiste el empate, un criterio fijo ajeno al rendimiento.
 
 ### Juego limpio
 

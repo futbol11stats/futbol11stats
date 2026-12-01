@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { secPortero } from '@/lib/porteroRanking'
 import { Balon, Guante, Reloj, Camiseta, CamisetaHueca, TarjetaAmarilla, TarjetaDoble, TarjetaRoja } from '@/components/iconos'
 import { colorMediaJug } from '@/lib/competicionV2'
 import { fmtNum } from '@/lib/formato'
@@ -32,17 +33,10 @@ export function datosGoleadorTemp(j: any): ReactNode {
   )
 }
 
-// Porteros (temporada): PJ · goles encajados · encajados/PJ · % porterías a cero. El chip son las P0.
+// Porteros (temporada) · «Menos goleados»: el chip y la barra son los goles encajados por partido (goles_pj, el
+// criterio del ranking); aquí, de dato secundario, «N porterías a cero · N PJ» (las P0 viajan en `goles`).
 export function datosPorteroTemp(j: any): ReactNode {
-  const encPj = j.goles_enc != null && j.pj ? fmt2(j.goles_enc / j.pj) : null
-  return (
-    <>
-      {j.pj != null && <span>{j.pj}<span style={{ fontSize: 'var(--t-micro)', color: 'var(--ink-4)', marginLeft: 2 }}>PJ</span></span>}
-      {j.goles_enc != null && <span style={{ color: 'var(--e0)' }}>{j.goles_enc}<Balon size={11} /> enc.</span>}
-      {encPj != null && <span>{encPj} enc/PJ</span>}
-      {j.p0_pct != null && <span style={{ color: 'var(--amber)' }}>{Math.round(j.p0_pct)}%<Guante size={11} /></span>}
-    </>
-  )
+  return <span><Guante size={11} /> {secPortero(j.goles, j.pj)}</span>
 }
 
 // Fantasy (temporada): media destacada + PJ + goles. El chip son los puntos fantasy.
@@ -71,7 +65,7 @@ export function datosEloTemp(j: any): ReactNode {
 // XI de la temporada (web_xi_optimo). Desde el ciclo del 16/11/2026 el pipeline lo elige por puntos fantasy y
 // publica pts_por_jornada/jornadas_grupo; con ellas nulas (datos anteriores, elegidos por power ranking) se pinta
 // como antes: goles + racha 5p + power. El chip son los puntos fantasy totales (en el global, por jornada).
-export const xiPorFantasy = (xi: any[]): boolean => xi.some((j) => j.pts_por_jornada != null)
+export { xiPorFantasy, topeXi, formacionXi, subXi } from '@/lib/xiFormacion'
 const dec1 = (v: number) => v.toFixed(1).replace('.', ',')
 export function datosXiTemp(j: any, porFantasy = false): ReactNode {
   return (
@@ -126,7 +120,7 @@ const leyItem = (icon: ReactNode, label: string, color?: string): ReactNode => (
   </span>
 )
 export const leyGoleadorTemp = (<>{leyItem(<Balon size={12} />, 'valor: goles', 'var(--e4)')}{leyItem(null, 'PJ: partidos jugados')}{leyItem(<Balon size={12} />, '/PJ: media de goles', 'var(--e3)')}{leyItem(null, 'con gol: partidos en los que marcó')}{leyItem(<Reloj size={12} />, 'minutos por gol')}</>)
-export const leyPorteroTemp = (<>{leyItem(<Guante size={12} />, 'valor: porterías a cero', 'var(--amber)')}{leyItem(null, 'PJ: partidos como portero')}{leyItem(<Balon size={12} />, 'goles encajados', 'var(--e0)')}{leyItem(null, 'enc/PJ · % a cero')}</>)
+export const leyPorteroTemp = (<>{leyItem(<Balon size={12} />, 'valor: goles encajados por partido (menos es mejor)', 'var(--amber)')}{leyItem(<Guante size={12} />, 'porterías a cero')}{leyItem(null, 'PJ: partidos como portero')}</>)
 export const leyFantasyTemp = (<>{leyItem(null, 'valor: puntos fantasy acumulados')}{leyItem(null, '⌀ media por partido')}{leyItem(null, 'PJ: partidos jugados')}{leyItem(<Balon size={12} />, 'goles', 'var(--e3)')}</>)
 // OJO con 'máx / mín': datosEloTemp pinta elo_max/elo_min de web_top_jugadores, que desde 2026-09-23
 // son la horquilla de CARRERA (antes venían vacíos y salía '—'). La leyenda decía "de la temporada"
@@ -134,9 +128,15 @@ export const leyFantasyTemp = (<>{leyItem(null, 'valor: puntos fantasy acumulado
 // dos entradas cuentan la misma historia y conviene que se lean juntas.
 export const leyEloTemp = (<>{leyItem(null, 'valor: ELO actual')}{leyItem(null, 'PJ: partidos jugados')}{leyItem(null, 'máx / mín: su horquilla de ELO de toda la carrera')}{leyItem(<Prime pct={100} px={1} decorativo />, 'Prime: dónde está dentro de esa horquilla (100% = su mejor momento)')}</>)
 export const leyXiTemp = (<>{leyItem(null, 'valor: puntos fantasy acumulados')}{leyItem(<Balon size={12} />, 'goles', 'var(--e3)')}{leyItem(null, 'racha 5p · power ranking')}</>)
-export const leyXiTempFantasy = (<>{leyItem(null, 'valor: puntos fantasy de la temporada')}{leyItem(<Balon size={12} />, 'goles', 'var(--e3)')}</>)
-export const leyXiGlobalFantasy = (<>{leyItem(null, 'valor: puntos fantasy por jornada de su grupo, para comparar grupos de distinto tamaño')}{leyItem(<Balon size={12} />, 'goles', 'var(--e3)')}{leyItem(null, 'pts en N jornadas: total y jornadas de su grupo')}</>)
+// Leyendas del XI: funciones del tope (topeXi); el ítem del tope solo si el XI lo cumple, como el subtítulo.
+const leyTope = (tope: number | null) => (tope != null ? leyItem(null, `máximo ${tope} jugadores por club`) : null)
+export const leyXiTempFantasy = (tope: number | null) => (<>{leyItem(null, 'valor: puntos fantasy de la temporada')}{leyItem(<Balon size={12} />, 'goles', 'var(--e3)')}{leyTope(tope)}</>)
+export const leyXiGlobalFantasy = (tope: number | null) => (<>{leyItem(null, 'valor: puntos fantasy por jornada de su grupo, para comparar grupos de distinto tamaño')}{leyItem(<Balon size={12} />, 'goles', 'var(--e3)')}{leyItem(null, 'pts en N jornadas: total y jornadas de su grupo')}{leyTope(tope)}</>)
+// XI global de JORNADA: puntos de la jornada y goles (sin racha/power ni normalización: no aplican a una jornada).
+export const leyXiGlobalJornada = (tope: number | null) => (<>{leyItem(null, 'valor: puntos fantasy de la jornada')}{leyItem(<Balon size={12} />, 'goles', 'var(--e3)')}{leyTope(tope)}</>)
 export const leySancionados = (umbral: number): ReactNode => (<>{leyItem(<TarjetaAmarilla size={11} />, `ciclos de ${umbral} amarillas`, 'var(--card-y)')}{leyItem(<TarjetaDoble size={12} />, 'dobles amarillas', 'var(--card-y)')}{leyItem(<TarjetaRoja size={11} />, 'rojas directas', 'var(--card-r)')}</>)
 export const leyJuegoLimpio = (<>{leyItem(<TarjetaAmarilla size={11} />, 'amarillas', 'var(--card-y)')}{leyItem(<TarjetaDoble size={12} />, 'dobles (expulsión)', 'var(--card-y)')}{leyItem(<TarjetaRoja size={11} />, 'rojas directas', 'var(--card-r)')}</>)
 // Leyenda de las líneas de JORNADA (filaJornada): titular/suplente, minutos, gol/portería a cero, tarjetas.
 export const leyJornada = (<>{leyItem(<Camiseta size={12} />, 'titular')}{leyItem(<CamisetaHueca size={12} />, 'suplente')}{leyItem(<Reloj size={12} />, 'minutos')}{leyItem(<Balon size={12} />, 'goles', 'var(--e3)')}{leyItem(<Guante size={12} />, 'portería a cero', 'var(--amber)')}{leyItem(<TarjetaAmarilla size={11} />, 'amarilla', 'var(--card-y)')}{leyItem(<TarjetaRoja size={11} />, 'roja', 'var(--card-r)')}</>)
+// XI de JORNADA (grupo): la leyenda de las líneas de jornada + el tope si el XI lo cumple.
+export const leyXiJornada = (tope: number | null) => (<>{leyJornada}{leyTope(tope)}</>)

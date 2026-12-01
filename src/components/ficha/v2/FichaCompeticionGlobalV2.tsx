@@ -1,4 +1,5 @@
 import './ficha.css'
+import { fmtGpj, barPctGpj } from '@/lib/porteroRanking'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import Sello from '@/components/Sello'
@@ -25,7 +26,7 @@ import TabBar from '@/components/ui/TabBar'
 import {
   datosGoleadorTemp, datosPorteroTemp, datosFantasyTemp, datosEloTemp, datosXiTemp, xiPorFantasy,
   valorXiGlobal, valorXiGlobalCampo, datosXiGlobal,
-  leyGoleadorTemp, leyPorteroTemp, leyFantasyTemp, leyEloTemp, leyXiTemp, leyXiGlobalFantasy,
+  leyGoleadorTemp, leyPorteroTemp, leyFantasyTemp, leyEloTemp, leyXiTemp, leyXiTempFantasy, leyXiGlobalFantasy, leyXiGlobalJornada, topeXi, subXi,
 } from '@/components/ficha/v2/lineasComp'
 import { Balon } from '@/components/iconos'
 import {
@@ -106,7 +107,7 @@ export default async function FichaCompeticionGlobalV2({ categoria, slugComp, te
     const sub = `acumulado hasta J${jornadaNum} · ${subCat}`
     const base3 = (j: any) => ({ rank: j.rank, codjugador: j.codjugador, nombre: j.nombre, pos: j.posicion, escudo: j.escudo, nombreEquipo: j.nombre_equipo })
     if (tabEf === 'top10-goleadores-temporada') { const max = Math.max(1, ...t.goleadores.map((j) => j.goles ?? 0)); gRank = { title: 'Goleadores', sub, barColor: 'var(--e4)', leyenda: leyGoleadorTemp, items: t.goleadores.map((j) => ({ ...base3(j), valor: j.goles, valorColor: 'var(--e4)', barPct: ((j.goles ?? 0) / max) * 100, extra: datosGoleadorTemp(j) })) } }
-    else if (tabEf === 'top10-porteros-temporada') { const max = Math.max(1, ...t.porteros.map((j) => j.goles ?? 0)); gRank = { title: 'Porterías a cero', sub, barColor: 'var(--amber)', leyenda: <>{leyPorteroTemp} Elegibles desde la J3 (≥65 % de jornadas, media ≥60′ como portero del partido).</>, items: t.porteros.map((j) => ({ ...base3(j), valor: j.goles ?? 0, valorColor: 'var(--amber)', barPct: ((j.goles ?? 0) / max) * 100, extra: datosPorteroTemp(j) })) } }
+    else if (tabEf === 'top10-porteros-temporada') { const gpjs = t.porteros.map((j) => j.goles_pj); gRank = { title: 'Menos goleados', sub, barColor: 'var(--amber)', leyenda: <>{leyPorteroTemp} Elegibles desde la J3 (≥65 % de jornadas, media ≥60′ como portero del partido).</>, items: t.porteros.map((j) => ({ ...base3(j), valor: fmtGpj(j.goles_pj), valorColor: 'var(--amber)', barPct: barPctGpj(j.goles_pj, gpjs), extra: datosPorteroTemp(j) })) } }
     else if (tabEf === 'top10-fantasy-temporada') { const max = Math.max(1, ...t.fantasy.map((j) => Math.round(j.pts_fantasy ?? 0))); gRank = { title: 'Ranking fantasy', sub, barColor: 'var(--e3)', leyenda: leyFantasyTemp, items: t.fantasy.map((j) => ({ ...base3(j), valor: fmtNum(j.pts_fantasy ?? 0), valorColor: 'var(--e3)', barPct: (Math.round(j.pts_fantasy ?? 0) / max) * 100, extra: datosFantasyTemp(j) })) } }
     // El Prime va también aquí: es el MISMO ranking de ELO que el de la vista por grupo, solo que
     // agregando las competiciones de la categoría. Mismas columnas (COLS_TOP_JUGADORES) y mismo gate
@@ -122,11 +123,15 @@ export default async function FichaCompeticionGlobalV2({ categoria, slugComp, te
     let xi = await getGlobalXiV2(codgrupos, codtemporada, esTemp ? 'temporada_global' : 'jornada_global', jornadaNum)
     if (esTemp && xi.length === 0) xi = await getGlobalXiV2(codgrupos, codtemporada, 'temporada_global')
     fichas = await fichasInfo(xi.map((j) => j.codjugador))
-    const porFantasy = esTemp && xiPorFantasy(xi)
+    // porFantasy (valor «pts/jornada» y su línea de datos) exige pts_por_jornada: un XI sin power pero sin esa
+    // columna (p. ej. copa) pintaría «0,0 pts/jornada». sinPower decide solo la leyenda y si se pinta racha/power.
+    const porFantasy = esTemp && xi.some((j) => j.pts_por_jornada != null)
+    const sinPower = esTemp && xiPorFantasy(xi)
+    const tope = topeXi(xi)
     const valOf = (j: any) => fmtNum((esTemp ? j.pts_totales : (j.pts_jornada ?? j.pts_totales)) ?? 0)
     xiG = {
       title: esTemp ? 'XI Óptimo de la temporada' : 'XI Óptimo de la jornada',
-      sub: `${esTemp ? `acumulado hasta J${jornadaNum}` : `jornada ${jornadaNum}`} · ${subCat}`,
+      sub: subXi(`${esTemp ? `acumulado hasta J${jornadaNum}` : `jornada ${jornadaNum}`} · ${subCat}`, xi),
       players: xi.map((j) => ({ posicion: j.posicion, nombre: j.nombre, valor: porFantasy ? valorXiGlobalCampo(j) : valOf(j) })),
       items: xi.map((j) => ({
         codjugador: j.codjugador, nombre: j.nombre, pos: j.posicion,
@@ -134,10 +139,10 @@ export default async function FichaCompeticionGlobalV2({ categoria, slugComp, te
         extra: porFantasy
           ? datosXiGlobal(j)
           : esTemp
-          ? datosXiTemp(j)
+          ? datosXiTemp(j, sinPower)
           : ((j.goles ?? 0) > 0 ? <span style={{ color: 'var(--e3)' }}>{j.goles}<Balon size={11} /></span> : null),
       })),
-      leyenda: porFantasy ? leyXiGlobalFantasy : <>{leyXiTemp} Once ideal de toda la categoría, calculado con normalización entre grupos.</>,
+      leyenda: !esTemp ? leyXiGlobalJornada(tope) : porFantasy ? leyXiGlobalFantasy(tope) : sinPower ? leyXiTempFantasy(tope) : leyXiTemp,
     }
   }
 

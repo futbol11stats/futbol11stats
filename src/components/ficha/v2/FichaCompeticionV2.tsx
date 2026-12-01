@@ -1,4 +1,5 @@
 import './ficha.css'
+import { fmtGpj, barPctGpj } from '@/lib/porteroRanking'
 import type { ReactNode } from 'react'
 import { MapPin, CalendarPlus } from 'lucide-react'
 import Link from 'next/link'
@@ -45,7 +46,7 @@ import ScrollRail from '@/components/ficha/v2/ScrollRail'
 import TabBar from '@/components/ui/TabBar'
 import {
   datosGoleadorTemp, datosPorteroTemp, datosFantasyTemp, datosEloTemp, datosXiTemp, xiPorFantasy,
-  leyGoleadorTemp, leyPorteroTemp, leyFantasyTemp, leyEloTemp, leyXiTemp, leyXiTempFantasy, leyJornada,
+  leyGoleadorTemp, leyPorteroTemp, leyFantasyTemp, leyEloTemp, leyXiTemp, leyXiTempFantasy, leyJornada, leyXiJornada, topeXi, subXi,
 } from '@/components/ficha/v2/lineasComp'
 import {
   slugToCod, codToSlug, universoTemporadas, getGrupoV2, getVariantesV2, getGruposHermanos,
@@ -327,12 +328,12 @@ export default async function FichaCompeticionV2({ categoria, slugComp, slugGrup
       leyenda: leyGoleadorTemp,
     }
   } else if (topTemp && tabEf === 'top10-porteros-temporada') {
-    const max = Math.max(1, ...topTemp.porteros.map((j) => j.goles ?? 0))
+    const gpjs = topTemp.porteros.map((j) => j.goles_pj)
     rankView = {
-      title: 'Porterías a cero', sub: `${acum} · umbral proporcional`, barColor: 'var(--amber)',
+      title: 'Menos goleados', sub: `${acum} · umbral proporcional`, barColor: 'var(--amber)',
       items: topTemp.porteros.map((j) => ({
         rank: j.rank, codjugador: j.codjugador, nombre: j.nombre, pos: j.posicion, escudo: j.escudo, nombreEquipo: j.nombre_equipo,
-        valor: j.goles ?? 0, valorColor: 'var(--amber)', barPct: ((j.goles ?? 0) / max) * 100,
+        valor: fmtGpj(j.goles_pj), valorColor: 'var(--amber)', barPct: barPctGpj(j.goles_pj, gpjs),
         extra: datosPorteroTemp(j),
       })),
       leyenda: <>{leyPorteroTemp} Elegibles desde la J3 (≥65 % de jornadas, media ≥60′ como portero del partido).</>,
@@ -380,7 +381,7 @@ export default async function FichaCompeticionV2({ categoria, slugComp, slugGrup
     const valOf = (j: any) => fmtNum((esTemp ? j.pts_totales : (j.pts_fantasy ?? j.pts_jornada)) ?? 0)
     xiView = {
       title: esTemp ? 'XI Óptimo de la temporada' : 'XI Óptimo de la jornada',
-      sub: esTemp ? acum : (rondaSel?.label ?? `jornada ${jornadaNum}`),
+      sub: subXi(esTemp ? acum : (rondaSel?.label ?? `jornada ${jornadaNum}`), xi),
       players: xi.map((j) => ({ posicion: j.posicion, nombre: j.nombre, valor: valOf(j) })),
       items: xi.map((j) => {
         const p = esTemp ? null : partMap.get(String(j.codjugador))
@@ -392,7 +393,7 @@ export default async function FichaCompeticionV2({ categoria, slugComp, slugGrup
           escudo: j.escudo, nombreEquipo: j.nombre_equipo, valor: valOf(j), valorColor: POSC[j.posicion] ?? 'var(--e3)', extra,
         }
       }),
-      leyenda: esTemp ? (porFantasy ? leyXiTempFantasy : leyXiTemp) : leyJornada,
+      leyenda: esTemp ? (porFantasy ? leyXiTempFantasy(topeXi(xi)) : leyXiTemp) : leyXiJornada(topeXi(xi)),
     }
   }
 

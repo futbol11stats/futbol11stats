@@ -755,6 +755,8 @@
 .fcv2 .lid .lval{flex:none;text-align:right}
 .fcv2 .lid .lval b{font-family:var(--font-display),sans-serif;font-size:var(--n-md);font-weight:700;line-height:1;display:block}
 .fcv2 .lid .lval span{font-size:var(--t-micro);color:var(--ink-3);letter-spacing:.07em}
+.fcv2 .pan-ley{padding-top:8px;font-size:var(--t-micro);color:var(--ink-3);line-height:1.5}
+.fcv2 .pan-ley b{color:var(--ink-2);font-weight:600}
 /* Home: bloque de categorías en DOS columnas por rama (aficionados izq / juvenil der), cada una apilada. */
 .fcv2 .lid-cols2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
 .fcv2 .lid-col{display:flex;flex-direction:column;gap:10px;min-width:0}

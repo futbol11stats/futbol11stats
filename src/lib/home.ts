@@ -80,9 +80,15 @@ export async function getHomeDigest(): Promise<{
       nombre_comp: r.nombre_comp ?? null, grupo_nombre: r.grupo_nombre ?? null, href: hrefDe(r.codgrupo),
       tarjetas: r.valor, amarillas: r.amarillas ?? null, dobles: r.dobles ?? null, rojas: r.rojas ?? null,
     } : null
+  const asJpor = (r: any): LidJ => {
+    const j = asJ(r, 'goles')
+    return j ? { ...j, goles_pj: r.goles_pj ?? null, pj: r.pj ?? null } : null
+  }
   const metricas: HomeMetricas = {
     goleador: asJ(m.get('goleador'), 'goles'),
-    portero: asJ(m.get('portero'), 'goles'),
+    // Portero: el dato principal es goles_pj (como en grupo y global) y van pj de secundario, si la fila del digest
+    // los trae (select('*')). Sin ellos, undefined -> Panorama deja la tarjeta como antes (Portero · P. A CERO).
+    portero: asJpor(m.get('portero')),
     pf: asJ(m.get('pf'), 'pts_fantasy'),
     mediaPf: asJ(m.get('media_pf'), 'media_fantasy'),
     elo: asJ(m.get('elo'), 'elo'),

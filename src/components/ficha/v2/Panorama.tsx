@@ -11,14 +11,20 @@ import { Home, Plane, Star, Gauge } from 'lucide-react'
 import type { CifrasComp } from '@/lib/competicionV2'
 import Badge11 from '@/components/ui/Badge11'
 import { fmtNum } from '@/lib/formato'
+import { fmtGpj, secPortero } from '@/lib/porteroRanking'
 
 const med1 = (v: number | null | undefined) => (v == null ? '—' : Number(v).toFixed(1).replace('.', ','))
+// Portero líder: el ranking de porteros (porteros_temp) ordena por goles encajados por partido (goles_pj, tipo
+// Zamora, con mínimo de jornadas y minutos), así que la tarjeta muestra ESO; las porterías a cero (que la fila
+// guarda en `goles`) y los PJ van de dato secundario. Si el líder no trae goles_pj (el digest de la home aún no lo
+// publica), la tarjeta queda como antes (porterías a cero): no se pinta «Menos goleado» sobre un dato que no lo es.
+const porGolesPj = (j: any) => j != null && j.goles_pj != null
 
 
 type Lideres = { goleador?: any; portero?: any; elo?: any; tarjetas?: any; pf?: any; mediaPf?: any } | null
 
 function LidCard({ k, icon, color, val, unit, j, fichas, desglose }: {
-  k: string; icon: React.ReactNode; color: string; val: React.ReactNode; unit: string; j: any; fichas: { has(x: string): boolean } | null; desglose?: React.ReactNode
+  k: string; icon: React.ReactNode; color: string; val: React.ReactNode; unit: React.ReactNode; j: any; fichas: { has(x: string): boolean } | null; desglose?: React.ReactNode
 }) {
   if (!j || val == null) return null
   return (
@@ -40,7 +46,7 @@ function LidCard({ k, icon, color, val, unit, j, fichas, desglose }: {
         </div>
         <div className="nm"><NombreJugador codjugador={j.codjugador} nombre={j.nombre} fichas={fichas} /></div>
         <div className="eq">{nombreEquipo(j.nombre_equipo)}</div>
-        {/* Desglose opcional (solo "Más tarjetas"): el número grande es el recuento; aquí, de qué se compone. */}
+        {/* Desglose opcional ("Más tarjetas": de qué se compone el recuento; "Menos goleado": P0 y PJ). */}
         {desglose && <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 'var(--t-micro)', color: 'var(--ink-3)', marginTop: 3 }}>{desglose}</div>}
       </div>
       <div className="lval"><b style={{ color }}>{val}</b><span>{unit}</span></div>
@@ -69,7 +75,11 @@ export default function Panorama({ lideres, cifras, kpis, fichas, subLideres, su
               es null): el hueco del sexto queda preparado y aparece solo cuando llegue el dato. */}
           <div className="lid-grid">
             <LidCard k="Goleador" icon={<Balon size={13} />} color="var(--e4)" val={lideres!.goleador?.goles} unit="GOLES" j={lideres!.goleador} fichas={fichas} />
-            <LidCard k="Portero" icon={<Guante size={13} />} color="var(--amber)" val={lideres!.portero?.goles} unit="P. A CERO" j={lideres!.portero} fichas={fichas} />
+            {porGolesPj(lideres!.portero)
+              ? <LidCard k="Menos goleado" icon={<Guante size={13} />} color="var(--amber)" val={fmtGpj(lideres!.portero.goles_pj)}
+                  unit={<>GOLES ENCAJADOS<br />POR PARTIDO</>} j={lideres!.portero} fichas={fichas}
+                  desglose={<span>{secPortero(lideres!.portero.goles, lideres!.portero.pj)}</span>} />
+              : <LidCard k="Portero" icon={<Guante size={13} />} color="var(--amber)" val={lideres!.portero?.goles} unit="P. A CERO" j={lideres!.portero} fichas={fichas} />}
             <LidCard k="Mejor PF" icon={<Star size={13} />} color="var(--e3)" val={lideres!.pf?.pts_fantasy != null ? fmtNum(Math.round(lideres!.pf.pts_fantasy)) : null} unit="PUNTOS" j={lideres!.pf} fichas={fichas} />
             <LidCard k="Mejor media PF" icon={<Gauge size={13} />} color="var(--e3)" val={lideres!.mediaPf?.media_fantasy != null ? med1(lideres!.mediaPf.media_fantasy) : null} unit="MEDIA" j={lideres!.mediaPf} fichas={fichas} />
             <LidCard k="Mejor ELO" icon={<Badge11 bg="var(--e3)" ink="#0a1628" size={15} />} color="var(--e3)" val={lideres!.elo?.elo != null ? fmtNum(lideres!.elo.elo) : null} unit="ELO" j={lideres!.elo} fichas={fichas} />
@@ -82,6 +92,9 @@ export default function Panorama({ lideres, cifras, kpis, fichas, subLideres, su
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: 'var(--card-r)' }}><TarjetaRoja size={11} />{lideres!.tarjetas.rojas ?? 0}</span>
               </> : null} />
           </div>
+          {porGolesPj(lideres!.portero) && (
+            <div className="pan-ley"><b>Menos goleado</b>: goles encajados por partido; elegibles desde la J3 (≥65 % de jornadas, media ≥60′ como portero del partido).</div>
+          )}
         </>
       )}
 
