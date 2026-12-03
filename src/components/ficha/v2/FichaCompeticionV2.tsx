@@ -1,5 +1,5 @@
 import './ficha.css'
-import { fmtGpj, barPctGpj } from '@/lib/porteroRanking'
+import { fmtGpj, barPctGpj, porteriaACero } from '@/lib/porteroRanking'
 import type { ReactNode } from 'react'
 import { MapPin, CalendarPlus } from 'lucide-react'
 import Link from 'next/link'
@@ -99,7 +99,7 @@ function filaJornada(p: any) {
       {/* Jornada (partido único): se omite el 0 igual que en las tarjetas. Portería a cero solo si la
           mantuvo; goles solo si marcó. */}
       {esPor
-        ? (p.goles_encajados === 0 && <span><b className="num">1</b><span style={{ color: 'var(--amber)', display: 'inline-flex' }}><Guante size={11} /></span></span>)
+        ? (porteriaACero(p.minutos, p.goles_encajados) && <span><b className="num">1</b><span style={{ color: 'var(--amber)', display: 'inline-flex' }}><Guante size={11} /></span></span>)
         : ((p.goles ?? 0) > 0 && <span><b className="num">{p.goles}</b><span style={{ color: 'var(--e3)', display: 'inline-flex' }}><Balon size={11} /></span></span>)}
       {p.amarillas > 0 && <span style={{ color: 'var(--card-y)' }}>{p.amarillas}<TarjetaAmarilla size={10} /></span>}
       {p.dobles_amarilla > 0 && <span style={{ color: 'var(--card-y)' }}><TarjetaDoble size={11} /></span>}

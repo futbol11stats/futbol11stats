@@ -2,7 +2,8 @@
 // actuales ni sus componentes. Reutiliza el sistema de color de equipo v2 y las tablas del pipeline.
 
 import { supabase } from '@/lib/supabase'
-import { cacheComp, hashCols } from '@/lib/cacheComp'
+import { cacheComp, hashCols, V_PUNTOS } from '@/lib/cacheComp'
+import { ordenMvpGlobal } from '@/lib/mvpGlobal'
 import { COLS_CLASIFICACION, COLS_TOP_JUGADORES, COLS_TOP_JUGADORES_BASE, COLS_EQUIPOS_FORMA, COLS_XI_OPTIMO, COLS_XI_OPTIMO_PTS, COLS_XI_OPTIMO_BASE } from '@/lib/columns'
 import { CORTES_FIJOS } from '@/lib/escala'
 import { type Ronda } from '@/lib/competiciones'
@@ -97,7 +98,7 @@ export async function getClasifV2(codgrupo: string, codtemporada: number, jornad
     const rows = await fetchSnapshot((q: any) => q.from('web_clasificacion').select(COLS_CLASIFICACION + ', jornada')
       .eq('codgrupo', codgrupo).eq('codtemporada', codtemporada), jornada, 'pos')
     return rows as unknown as ClasifCompRow[]
-  }, ['getClasifV2', 'v2-vecina', hashCols(COLS_CLASIFICACION + ', jornada'), codgrupo, codtemporada, jornada], [codgrupo], codtemporada)
+  }, ['getClasifV2', V_PUNTOS, 'v2-vecina', hashCols(COLS_CLASIFICACION + ', jornada'), codgrupo, codtemporada, jornada], [codgrupo], codtemporada)
 }
 
 // Clasificación de PRETEMPORADA (liga sin partidos jugados: web_clasificacion está vacía). Se compone con los
@@ -223,7 +224,7 @@ export async function getDestacadosV2(codgrupo: string, codtemporada: number, jo
     const { data } = await supabase.from('web_top_jugadores').select(await colsTop())
       .eq('codgrupo', codgrupo).eq('codtemporada', codtemporada).eq('jornada', jornada).eq('tipo', tipo).order('rank')
     return (data || []) as any[]
-  }, ['getDestacadosV2', 'v2-xi-unico', hashCols(COLS_TOP_JUGADORES), codgrupo, codtemporada, jornada, tipo], [codgrupo], codtemporada)
+  }, ['getDestacadosV2', V_PUNTOS, 'v2-xi-unico', hashCols(COLS_TOP_JUGADORES), codgrupo, codtemporada, jornada, tipo], [codgrupo], codtemporada)
 }
 
 // Equipos en forma de UNA jornada (web_equipos_forma).
@@ -234,7 +235,7 @@ export async function getEquiposFormaV2(codgrupo: string, codtemporada: number, 
     const rows = await fetchSnapshot((q: any) => q.from('web_equipos_forma').select(COLS_EQUIPOS_FORMA + ', jornada')
       .eq('codgrupo', codgrupo).eq('codtemporada', codtemporada), jornada, 'rank')
     return rows as any[]
-  }, ['getEquiposFormaV2', 'v2-vecina', hashCols(COLS_EQUIPOS_FORMA + ', jornada'), codgrupo, codtemporada, jornada], [codgrupo], codtemporada)
+  }, ['getEquiposFormaV2', V_PUNTOS, 'v2-vecina', hashCols(COLS_EQUIPOS_FORMA + ', jornada'), codgrupo, codtemporada, jornada], [codgrupo], codtemporada)
 }
 
 // Rankings de TEMPORADA (acumulado hasta la jornada): goleadores/porteros/fantasy rebobinan (snapshot);
@@ -256,7 +257,7 @@ export async function getTopTemporadaV2(codgrupo: string, codtemporada: number, 
       fantasy: all.filter((j) => j.tipo === 'fantasy_temp'),
       elo: all.filter((j) => j.tipo === 'elo_temp'),
     }
-  }, ['getTopTemporadaV2', 'v2-vecina', hashCols(COLS_TOP_JUGADORES), codgrupo, codtemporada, jornada], [codgrupo], codtemporada)
+  }, ['getTopTemporadaV2', V_PUNTOS, 'v2-vecina', hashCols(COLS_TOP_JUGADORES), codgrupo, codtemporada, jornada], [codgrupo], codtemporada)
 }
 
 // Columnas del XI: pts_por_jornada/jornadas_grupo son nuevas del pipeline. Si la tabla aún no las tiene (42703 =
@@ -293,7 +294,7 @@ export async function getXiTemporadaV2(codgrupo: string, codtemporada: number, j
     const cols = await colsXi()
     return fetchSnapshot((q: any) => q.from('web_xi_optimo').select(cols)
       .eq('tipo', 'temporada').eq('codgrupo', codgrupo).eq('codtemporada', codtemporada), jornada, 'pos_orden') as Promise<any[]>
-  }, ['getXiTemporadaV2', 'v3-xi-unico', hashCols(COLS_XI_OPTIMO), codgrupo, codtemporada, jornada], [codgrupo], codtemporada)
+  }, ['getXiTemporadaV2', V_PUNTOS, 'v3-xi-unico', hashCols(COLS_XI_OPTIMO), codgrupo, codtemporada, jornada], [codgrupo], codtemporada)
 }
 
 // XI Óptimo de UNA jornada: en copa vive en web_xi_optimo (tipo jornada); en liga, en web_top_jugadores (xi_jornada).
@@ -305,7 +306,7 @@ export async function getXiJornadaV2(codgrupo: string, codtemporada: number, jor
       return (data || []) as any[]
     }
     return getDestacadosV2(codgrupo, codtemporada, jornada, 'xi_jornada')
-  }, ['getXiJornadaV2', 'v2-xi-unico', hashCols(COLS_XI_OPTIMO), codgrupo, codtemporada, jornada, String(isCopa)], [codgrupo], codtemporada)
+  }, ['getXiJornadaV2', V_PUNTOS, 'v2-xi-unico', hashCols(COLS_XI_OPTIMO), codgrupo, codtemporada, jornada, String(isCopa)], [codgrupo], codtemporada)
 }
 
 // --- Resultados de una jornada (web_resultados). campo ya poblado; fecha/hora pueden venir NULL. ---
@@ -369,7 +370,7 @@ export async function getClasifCopaV2(codgrupoFamilia: string, codtemporada: num
       .order('jornada', { ascending: true }).order('grupo_label', { ascending: true }).order('pos', { ascending: true })
     if (error) throw error   // filtra/selecciona columnas NUEVAS -> no cachear [] si la query falla (ver checklist)
     return (data || []) as unknown as ClasifCopaRow[]
-  }, ['getClasifCopaV2', 'v1', hashCols(`${COLS_CLASIFICACION}, jornada, grupo_label`), codgrupoFamilia, codtemporada, rondaSlug], [codgrupoFamilia], codtemporada)
+  }, ['getClasifCopaV2', V_PUNTOS, 'v1', hashCols(`${COLS_CLASIFICACION}, jornada, grupo_label`), codgrupoFamilia, codtemporada, rondaSlug], [codgrupoFamilia], codtemporada)
 }
 
 // nombre_equipo -> codequipo (para enlazar equipos en Resultados; web_resultados no trae codequipo).
@@ -573,7 +574,7 @@ export async function getLideresV2(codgrupo: string, codtemporada: number) {
       pf: pick('fantasy_temp'), mediaPf: pick('media_fantasy_temp'),   // mediaPf null hasta que el pipeline lo publique
       tarjetas: tarj,
     }
-  }, ['getLideresV2', 'v4-gpj', codgrupo, codtemporada], [codgrupo], codtemporada)   // v4-gpj: pj y goles_pj del portero líder. v3-pf: media_fantasy_temp ya poblada (v2 cacheó null antes del re-export)
+  }, ['getLideresV2', V_PUNTOS, 'v4-gpj', codgrupo, codtemporada], [codgrupo], codtemporada)   // v4-gpj: pj y goles_pj del portero líder. v3-pf: media_fantasy_temp ya poblada (v2 cacheó null antes del re-export)
 }
 
 export type CifrasComp = {
@@ -718,7 +719,7 @@ export async function getGlobalTopTemporadaV2(codgrupos: string[], codtemporada:
       .sort((a, b) => gpj(a) - gpj(b) || (Number(b.goles) || 0) - (Number(a.goles) || 0) || String(a.codjugador).localeCompare(String(b.codjugador)))
       .slice(0, 10).map((j, i) => ({ ...j, rank: i + 1 }))
     return { goleadores: top('goleadores_temp', 'goles'), porteros, fantasy: top('fantasy_temp', 'pts_fantasy'), elo: top('elo_temp', 'elo') }
-  }, ['getGlobalTopTemporadaV2', 'v3-gpj', hashCols(COLS_TOP_JUGADORES), codgrupos.join(','), codtemporada, jornada], codgrupos, codtemporada)
+  }, ['getGlobalTopTemporadaV2', V_PUNTOS, 'v3-gpj', hashCols(COLS_TOP_JUGADORES), codgrupos.join(','), codtemporada, jornada], codgrupos, codtemporada)
 }
 
 // GLOBAL: destacados de jornada agregando grupos (mvp / equipos en forma). Top 5 por valor.
@@ -727,8 +728,9 @@ export async function getGlobalMvpV2(codgrupos: string[], codtemporada: number, 
   return cacheComp(async () => {
     const { data } = await supabase.from('web_top_jugadores').select(await colsTop())
       .in('codgrupo', codgrupos).eq('codtemporada', codtemporada).eq('tipo', 'mvp_jornada').eq('jornada', jornada)
-    return ((data || []) as any[]).sort((a, b) => (Number(b.pts_fantasy) || 0) - (Number(a.pts_fantasy) || 0)).slice(0, 5).map((j, i) => ({ ...j, rank: i + 1 }))
-  }, ['getGlobalMvpV2', 'v1', hashCols(COLS_TOP_JUGADORES), codgrupos.join(','), codtemporada, jornada], codgrupos, codtemporada)
+      .order('pts_fantasy', { ascending: false, nullsFirst: false }).order('rank').order('codjugador')
+    return ((data || []) as any[]).sort(ordenMvpGlobal).slice(0, 5).map((j, i) => ({ ...j, rank: i + 1 }))
+  }, ['getGlobalMvpV2', V_PUNTOS, 'v1', hashCols(COLS_TOP_JUGADORES), codgrupos.join(','), codtemporada, jornada], codgrupos, codtemporada)
 }
 export async function getGlobalEquiposFormaV2(codgrupos: string[], codtemporada: number, jornada: number) {
   if (!codgrupos.length) return [] as any[]
@@ -740,7 +742,7 @@ export async function getGlobalEquiposFormaV2(codgrupos: string[], codtemporada:
     const f = filtroFoto(mapa)
     const rows = f ? await todasLasFilas<any>(() => supabase.from('web_equipos_forma').select(COLS_EQUIPOS_FORMA + ', jornada').eq('codtemporada', codtemporada).or(f)) : []
     return rows.sort((a, b) => (Number(b.pts_fantasy) || 0) - (Number(a.pts_fantasy) || 0)).slice(0, 5).map((e, i) => ({ ...e, rank: i + 1 }))
-  }, ['getGlobalEquiposFormaV2', 'v2-foto', hashCols(COLS_EQUIPOS_FORMA + ', jornada'), codgrupos.join(','), codtemporada, jornada], codgrupos, codtemporada)
+  }, ['getGlobalEquiposFormaV2', V_PUNTOS, 'v2-foto', hashCols(COLS_EQUIPOS_FORMA + ', jornada'), codgrupos.join(','), codtemporada, jornada], codgrupos, codtemporada)
 }
 
 // --- Tarjetas de TEMPORADA (grupo o global): juego limpio (web_juego_limpio) + sancionados
@@ -777,7 +779,7 @@ export async function getGlobalXiV2(codgrupos: string[], codtemporada: number, t
     if (jornada != null) q = q.eq('jornada', jornada)
     const { data } = await q.order('pos_orden')
     return (data || []) as any[]
-  }, ['getGlobalXiV2', 'v2-xi-unico', hashCols(COLS_XI_OPTIMO), codgrupos.join(','), codtemporada, tipo, jornada ?? 'null'], codgrupos, codtemporada)
+  }, ['getGlobalXiV2', V_PUNTOS, 'v2-xi-unico', hashCols(COLS_XI_OPTIMO), codgrupos.join(','), codtemporada, tipo, jornada ?? 'null'], codgrupos, codtemporada)
 }
 
 // GLOBAL: reparto V/E/D de toda la categoría (cuenta partidos, NO suma puntos). Porcentajes agregados.
@@ -835,7 +837,7 @@ export async function getGlobalLideresV2(codgrupos: string[], codtemporada: numb
     const mediaPf = ((media.data || []) as any[])
       .sort((a, b) => (Number(b.media_fantasy) || 0) - (Number(a.media_fantasy) || 0))[0] || null
     return { goleador: top.goleadores[0] || null, portero: top.porteros[0] || null, elo: top.elo[0] || null, tarjetas, pf: top.fantasy[0] || null, mediaPf }
-  }, ['getGlobalLideresV2', 'v4-gpj', codgrupos.join(','), codtemporada, jornada], codgrupos, codtemporada)
+  }, ['getGlobalLideresV2', V_PUNTOS, 'v4-gpj', codgrupos.join(','), codtemporada, jornada], codgrupos, codtemporada)
 }
 
 // Cifras completas de la categoría (agrega los grupos; cuenta partidos, NO suma puntos).

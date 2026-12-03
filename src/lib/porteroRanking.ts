@@ -18,3 +18,8 @@ export function secPortero(p0: number | null | undefined, pj: number | null | un
   const n = p0 ?? 0
   return `${n} ${n === 1 ? 'portería' : 'porterías'} a cero${pj != null ? ` · ${pj} PJ` : ''}`
 }
+
+// ¿Lleva guante (portería a cero) un portero en UN partido? La regla de scoring.cuenta_porteria_a_cero del pipeline:
+// 0 encajados y 20 minutos o más, la misma con la que suman los rankings y los hitos.
+export const porteriaACero = (minutos: number | null | undefined, encajados: number | null | undefined): boolean =>
+  encajados === 0 && (minutos ?? 0) >= 20

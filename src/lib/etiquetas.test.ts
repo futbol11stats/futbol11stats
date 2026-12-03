@@ -54,5 +54,5 @@ describe('etiquetas de caché', () => {
     expect(Array.from(enviadas.keys())).toEqual(expect.arrayContaining(['comp:*', 'equipo:*', 'jugador:*', 'indices', 'home']))
     const huerfanas = Array.from(enviadas).filter(([t]) => !etiquetaReconocida(t)).map(([t, fs]) => `${t} (${Array.from(fs).join(', ')})`)
     expect(huerfanas, 'el pipeline manda etiquetas que la web no usa').toEqual([])
-  })
+  }, 60_000)   // lee cientos de ficheros: con el disco ocupado pasa de los 5 s
 })

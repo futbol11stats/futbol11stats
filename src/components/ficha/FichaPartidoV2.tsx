@@ -15,6 +15,7 @@ import { SITE_URL } from '@/lib/seo'
 import { partidoSlug } from '@/lib/partidoSlug'
 import { nombreCompleto, nombreEquipo } from '@/lib/nombre'
 import { fmtNum } from '@/lib/formato'
+import { porteriaACero } from '@/lib/porteroRanking'
 import MatchRow from '@/components/ficha/v2/MatchRow'
 import PlayerRow from '@/components/ui/PlayerRow'
 import SectionHeader from '@/components/ui/SectionHeader'
@@ -58,6 +59,7 @@ function Eventos({ j }: { j: PartidoJugador }) {
 // encajados. (Mismo icono/color que filaDatos de FichaEquipoV2.)
 function Portero({ j }: { j: PartidoJugador }) {
   if (j.golesEncajados == null) return null
+  if (j.golesEncajados === 0 && !porteriaACero(j.minutos, j.golesEncajados)) return null   // menos de 20 minutos
   return j.golesEncajados === 0
     ? <span className="ev ev-pac" title="Portería a cero"><Guante size={11} /></span>
     : <span className="ev ev-gc" title={`${j.golesEncajados} goles encajados`}>{j.golesEncajados}<Guante size={11} /></span>

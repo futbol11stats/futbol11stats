@@ -80,7 +80,7 @@ Dos límites que conviene conocer. Solo lo reciben los jugadores con **demarcaci
 
 ### Puntos Fantasy
 
-Una puntuación por partido calculada a partir de lo que recoge el acta arbitral: minutos disputados, goles, porterías a cero, tarjetas y demás sucesos del encuentro, ponderados según la demarcación del jugador — lo que vale un gol no es lo mismo para un delantero que para un defensa —.
+Una puntuación por partido calculada a partir de lo que recoge el acta arbitral: minutos disputados, goles, porterías a cero, tarjetas y demás sucesos del encuentro, ponderados según la demarcación del jugador — lo que vale un gol no es lo mismo para un delantero que para un defensa —. Juega quien es titular o consta su entrada en un cambio; si entra en el minuto 90 o en el descuento, cuenta 1 minuto. Un cambio corregido en el mismo minuto (entra y sale a la vez) no cuenta como participación.
 
 El sistema es **determinista**: no interviene ninguna valoración subjetiva y los mismos hechos producen siempre los mismos puntos. El **baremo concreto no se publica**, por formar parte del sistema propio del proyecto, como recoge el [aviso legal](/aviso-legal). Preferimos decirlo así a presentarlo como objetivo sin darte con qué comprobarlo.
 

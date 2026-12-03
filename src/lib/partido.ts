@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase'
-import { cacheComp } from '@/lib/cacheComp'
+import { cacheComp, V_PUNTOS } from '@/lib/cacheComp'
 import { CATEGORIA_SLUG, SITE_URL } from '@/lib/seo'
 import { codToSlug } from '@/lib/temporadaSlug'
 import { parseCampo, campoSlug } from '@/lib/campoSlug'
@@ -412,5 +412,5 @@ export async function getPartido(codacta: string): Promise<PartidoFicha | null> 
       retiradoPostLocal: posL.retPost, retiradoPostVisitante: posV.retPost,
       hitos,
     }
-  }, ['getPartido', 'v18-subtipo-gol', String(r.codacta)], [String(r.codgrupo)], r.codtemporada)
+  }, ['getPartido', V_PUNTOS, 'v18-subtipo-gol', String(r.codacta)], [String(r.codgrupo)], r.codtemporada)
 }

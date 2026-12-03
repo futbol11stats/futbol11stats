@@ -10,6 +10,7 @@ import {
   FlechaEntra, FlechaSale, Guion, Escudo,
 } from '@/components/iconos'
 import { derivarRol } from '@/lib/escala'
+import { porteriaACero } from '@/lib/porteroRanking'
 import { marcadorLocalVisitante } from '@/lib/jugador'
 import { useComp } from './compStore'
 import type { CompAmbito, JornadaDatum } from '@/lib/jugadorV2'
@@ -110,7 +111,7 @@ export default function Jornadas({ comps, cortes }: { comps: CompAmbito[]; corte
     const items: ReactNode[] = []
     if (g === 1) items.push(<span key="g" style={{ color: 'var(--e4)', display: 'inline-flex' }}><Balon size={12} /></span>)
     else if (g > 1) items.push(<span key="g" style={{ color: 'var(--e4)', display: 'inline-flex', alignItems: 'center', gap: 1 }}><Balon size={12} /><span className="num" style={{ fontSize: 'var(--t-cap)', color: 'var(--e4)' }}>×{g}</span></span>)
-    if (d.gc === 0) items.push(<span key="p0" style={{ color: 'var(--amber)', display: 'inline-flex' }}><Guante size={12} /></span>)
+    if (porteriaACero(d.minutos, d.gc)) items.push(<span key="p0" style={{ color: 'var(--amber)', display: 'inline-flex' }}><Guante size={12} /></span>)
     if ((d.amarillas ?? 0) > 0) items.push(<span key="ta" style={{ color: 'var(--card-y)', display: 'inline-flex' }}><TarjetaAmarilla size={11} /></span>)
     if ((d.dobles ?? 0) > 0) items.push(<span key="td" style={{ color: 'var(--card-y)', display: 'inline-flex' }}><TarjetaDoble size={12} /></span>)
     if ((d.rojas ?? 0) > 0) items.push(<span key="tr" style={{ color: 'var(--card-r)', display: 'inline-flex' }}><TarjetaRoja size={11} /></span>)

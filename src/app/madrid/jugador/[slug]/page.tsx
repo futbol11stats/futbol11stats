@@ -6,7 +6,7 @@ import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { COLS_JUGADOR, codFromSlug, jugadorSlug, formatNombre, type JugadorFicha } from '@/lib/jugador'
-import { cacheJugador } from '@/lib/cacheComp'
+import { cacheJugador, V_PUNTOS } from '@/lib/cacheComp'
 import FichaJugadorV2 from '@/components/ficha/v2/FichaJugadorV2'
 import { fmtNum } from '@/lib/formato'
 import { OG_IMAGE } from '@/lib/seo'
@@ -23,7 +23,7 @@ async function getJugador(cod: string): Promise<JugadorFicha | null> {
     // v2: bump para invalidar los null cacheados durante el DELETE+timeout de la republicación (las filas
     // faltaron un rato y quedaron cacheadas como 404). El Data Cache persiste entre deploys; sin esto seguirían
     // los 404 aunque el dato ya esté. Ver [[fallos-silenciosos-vacio-y-cache]].
-  }, ['getJugador', 'v2', cod], cod)
+  }, ['getJugador', V_PUNTOS, 'v2', cod], cod)
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {

@@ -6,7 +6,7 @@ import { supabase, sel } from '@/lib/supabase'
 import { getResultadosGrupo, filaEsLocal, codgrupoFamilia, type ResultadoRow, type EquipoFicha, COLS_EQUIPO } from '@/lib/equipo'
 import { esProvisional } from '@/lib/rotulos'
 import { claveFecha, claveFechaDesc } from '@/lib/fechaOrden'
-import { cacheEquipo, hashCols } from '@/lib/cacheComp'
+import { cacheEquipo, hashCols, V_PUNTOS } from '@/lib/cacheComp'
 import { partidoSlug } from '@/lib/partidoSlug'
 import { badgeEdad, type BadgeEdad } from '@/lib/badgeEdad'
 import { anioInicioTemporada } from '@/lib/temporadaSlug'
@@ -39,7 +39,7 @@ export async function getEquipoV2(cod: string): Promise<EquipoFicha | null> {
     return (data as unknown as EquipoFicha) || null
     // v2-eloserie: bump para recalcular con el elo_serie/elo_actual movidos por la copa (el Data Cache persiste
     // entre deploys; la revalidación por PATH regenera el HTML pero no esta caché de datos si la clave no cambia).
-  }, ['getEquipoV2', 'v1', hashCols(COLS_EQUIPO), cod], cod)   // clave derivada del select (hashCols(COLS_EQUIPO); antes 'v2-eloserie'); 'v1' = versión de lógica (bump manual si cambia la transformación post-fetch).
+  }, ['getEquipoV2', V_PUNTOS, 'v1', hashCols(COLS_EQUIPO), cod], cod)   // clave derivada del select (hashCols(COLS_EQUIPO); antes 'v2-eloserie'); 'v1' = versión de lógica (bump manual si cambia la transformación post-fetch).
 }
 
 export async function getTemporadasEquipo(cod: string) {
@@ -87,7 +87,7 @@ export async function getSerieLiga(codequipo: string, codgrupo: string | null): 
     const { data } = await supabase.from('web_clasificacion').select(COLS_CLASIF)
       .eq('codgrupo', String(codgrupo)).eq('codequipo', String(codequipo)).order('jornada', { ascending: true })
     return (data || []) as ClasifRow[]
-  }, ['getSerieLiga', 'v1', hashCols(COLS_CLASIF), codequipo, String(codgrupo)], codequipo, { codgrupo })
+  }, ['getSerieLiga', V_PUNTOS, 'v1', hashCols(COLS_CLASIF), codequipo, String(codgrupo)], codequipo, { codgrupo })
 }
 
 // --- Datum de una jornada para el gráfico (barra=fantasy de esa jornada; carriles marcador·pos/mov·rival) ---
@@ -274,7 +274,7 @@ export async function getFacetasGrupo(codgrupo: string | null, codequipo: string
     const { data } = await supabase.from('web_clasificacion').select(cols)
       .eq('codgrupo', String(codgrupo)).eq('jornada', jornada)
     return rankFacetas((data || []) as any[], codequipo)
-  }, ['getFacetasGrupo', 'v1', hashCols(cols), String(codgrupo), codequipo], codequipo, { codgrupo })
+  }, ['getFacetasGrupo', V_PUNTOS, 'v1', hashCols(cols), String(codgrupo), codequipo], codequipo, { codgrupo })
 }
 
 // --- Plantilla de la temporada seleccionada (aficionados): por líneas + top por fantasy ---
@@ -336,7 +336,7 @@ export async function getPlantillaEquipoV2(codequipo: string, codtemp: string | 
         badgeEdad: badge,
       } as PlantillaEqRow
     })
-  }, ['getPlantillaEquipoV2', 'v1', hashCols(`${baseCols}, badge_edad`), codequipo, String(codtemp), rama ?? 'afic'], codequipo, { codtemporada: codtemp })   // clave derivada del select primario (baseCols + badge_edad); 'v1' = versión de lógica. rama diferencia las dos tablas.
+  }, ['getPlantillaEquipoV2', V_PUNTOS, 'v1', hashCols(`${baseCols}, badge_edad`), codequipo, String(codtemp), rama ?? 'afic'], codequipo, { codtemporada: codtemp })   // clave derivada del select primario (baseCols + badge_edad); 'v1' = versión de lógica. rama diferencia las dos tablas.
 }
 
 // --- Movimientos (altas/bajas/promociones) e hitos del club ---
@@ -402,7 +402,7 @@ export async function getMediasPorTemporada(codequipo: string): Promise<Record<s
     }
     return out
     // clave derivada del select (hashCols(cols)); 'v1' = versión de lógica (bump manual si cambia la fórmula).
-  }, ['getMediasPorTemporada', 'v1', hashCols(cols), codequipo], codequipo)
+  }, ['getMediasPorTemporada', V_PUNTOS, 'v1', hashCols(cols), codequipo], codequipo)
 }
 
 // --- Copa: tira de rondas (opción A). No hay pts_fantasy por jornada en copa, así que NO se pintan
@@ -495,7 +495,7 @@ export async function getCopasAmbito(codequipo: string, tempSel: string | null, 
     // Historial de bumps: v2 playoff, v3 fecha_inicio en la salida, v8 el campo pasa a `fechaOrden` y se
     // alimenta de fecha_fin. Clave MANUAL (no hay hashCols aquí): sin bumpear, el ámbito seguiría
     // sirviendo objetos con la forma vieja y las pastillas se ordenarían como antes.
-  }, ['getCopasAmbito', 'v8-fechaorden', codequipo, String(tempSel)], codequipo, { codtemporada: tempSel })
+  }, ['getCopasAmbito', V_PUNTOS, 'v8-fechaorden', codequipo, String(tempSel)], codequipo, { codtemporada: tempSel })
 }
 
 // Eventos de EQUIPO por partido (Últimos partidos): tarjetas agregadas sumando las de sus jugadores en

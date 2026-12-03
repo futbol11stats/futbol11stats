@@ -6,7 +6,7 @@ import { supabase, sel } from '@/lib/supabase'
 import { claveFecha, FECHA_AL_FINAL } from '@/lib/fechaOrden'
 import { slugify, codFromSlug, tempLabel } from '@/lib/jugador'
 import { getSueloVivo } from '@/lib/temporadas'
-import { cacheEquipo, cacheTagged, hashCols } from '@/lib/cacheComp'
+import { cacheEquipo, cacheTagged, hashCols, V_PUNTOS } from '@/lib/cacheComp'
 import { FAMILIA_SLUGS, OLD_A_FAMILIA } from '@/lib/competiciones'
 
 export { slugify, codFromSlug, tempLabel }
@@ -274,7 +274,7 @@ export async function getCopasConMetricas(codequipo: string | number | null | un
     }
     return out
     // v5-elocierre: bump al añadir `elo` (ELO de cierre de la copa, por competición) a la salida.
-  }, ['getCopasConMetricas', 'v11-cierreconpost', String(codequipo), nombre], codequipo)
+  }, ['getCopasConMetricas', V_PUNTOS, 'v11-cierreconpost', String(codequipo), nombre], codequipo)
 }
 
 // Copas + posición en liga del equipo (una sola query a web_equipo). Para el hero de la ficha de

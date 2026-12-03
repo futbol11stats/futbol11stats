@@ -3,7 +3,7 @@
 // exportan) — se reimplementan aquí para no tocar archivos existentes. Ver DECISIONES-PENDIENTES.md (D1).
 
 import { supabase } from '@/lib/supabase'
-import { cacheJugador, cacheEquipo, cacheTagged, hashCols } from '@/lib/cacheComp'
+import { cacheJugador, cacheEquipo, cacheTagged, hashCols, V_PUNTOS } from '@/lib/cacheComp'
 import { sancionPendiente, elegirAlerta, type AlertaRow, type SuspensionRow, type PartidoEquipo } from '@/lib/alertaTarjetas'
 import { esColumnaInexistente } from '@/lib/golSubtipo'
 export { alertaHumana, type AlertaRow } from '@/lib/alertaTarjetas'
@@ -39,7 +39,7 @@ export async function getJugadorV2(cod: string): Promise<JugadorFicha | null> {
     const { data, error } = await supabase.from('web_jugador').select(COLS_JUGADOR).eq('codjugador', cod).limit(1).maybeSingle()
     if (error) throw error   // no cachear null por un error transitorio -> 404 falso persistente (ver checklist)
     return (data as unknown as JugadorFicha) || null
-  }, ['getJugadorV2', 'v2-poblacion', hashCols(COLS_JUGADOR), cod], cod)   // clave derivada del select (hashCols(COLS_JUGADOR) auto-invalida al cambiar columnas; antes 'rating-serie' a mano); 'v1' = versión de lógica (bump manual solo si cambia la transformación post-fetch).
+  }, ['getJugadorV2', V_PUNTOS, 'v2-poblacion', hashCols(COLS_JUGADOR), cod], cod)   // clave derivada del select (hashCols(COLS_JUGADOR) auto-invalida al cambiar columnas; antes 'rating-serie' a mano); 'v1' = versión de lógica (bump manual solo si cambia la transformación post-fetch).
 }
 
 export type CarreraRow = {
@@ -96,7 +96,7 @@ export async function getCarreraV2(cod: string): Promise<CarreraRow[]> {
     // 'v2-factor-cat': mismas columnas, VALORES nuevos -> hashCols no lo ve. El pipeline reordena
     // rank_general_temp/_season, rank_sub23_season y rank_juvenil_season por puntos × factor de nivel de la
     // categoría; sin el bump la ficha seguiría sirviendo los puestos viejos desde la caché de datos.
-  }, ['getCarreraV2', 'v3-poblacion', hashCols(`${COLS_CARRERA}, convocatorias`), cod], cod)
+  }, ['getCarreraV2', V_PUNTOS, 'v3-poblacion', hashCols(`${COLS_CARRERA}, convocatorias`), cod], cod)
 }
 
 export async function getActuacionesV2(cod: string): Promise<any[]> {
@@ -115,14 +115,14 @@ export async function getActuacionesV2(cod: string): Promise<any[]> {
       for (const a of rows) { const e = m.get(String(a.codacta)); if (e) { a.jornada = e.jornada; a.minutos = e.minutos; a.ronda_label = e.ronda_label; a.fecha = e.fecha; a.provisional = e.provisional } }
     }
     return rows
-  }, ['getActuacionesV2', 'v2-prov', hashCols(COLS_ACTUACIONES + ', es_local'), cod], cod)   // clave derivada del select real (COLS_ACTUACIONES + es_local, el primario); 'v1' = versión de lógica.
+  }, ['getActuacionesV2', V_PUNTOS, 'v2-prov', hashCols(COLS_ACTUACIONES + ', es_local'), cod], cod)   // clave derivada del select real (COLS_ACTUACIONES + es_local, el primario); 'v1' = versión de lógica.
 }
 
 export async function getHitosV2(cod: string): Promise<HitoRow[]> {
   return cacheJugador(async () => {
     const { data } = await supabase.from('web_jugador_hitos').select(COLS_HITOS).eq('codjugador', cod)
     return (data || []) as unknown as HitoRow[]
-  }, ['getHitosV2', 'v1', hashCols(COLS_HITOS), cod], cod)   // clave derivada del select: hashCols(COLS_HITOS) auto-invalida al cambiar columnas (antes 'v2-rival' a mano); 'v1' = versión de lógica. (Fase 1 opción 2.)
+  }, ['getHitosV2', V_PUNTOS, 'v1', hashCols(COLS_HITOS), cod], cod)   // clave derivada del select: hashCols(COLS_HITOS) auto-invalida al cambiar columnas (antes 'v2-rival' a mano); 'v1' = versión de lógica. (Fase 1 opción 2.)
 }
 
 // Alerta disciplinaria MÁS RECIENTE del jugador (web_alertas_tarjetas es por jornada). Null si no hay.
@@ -185,7 +185,7 @@ export async function tienePorteriaDato(cod: string): Promise<boolean> {
     const { data } = await supabase.from('web_jugador_partidos').select('codacta')
       .eq('codjugador', cod).not('goles_encajados', 'is', null).limit(1)
     return !!(data && data.length)
-  }, ['tienePorteriaDato', cod], cod)
+  }, ['tienePorteriaDato', V_PUNTOS, cod], cod)
 }
 
 // Totales de tarjetas de TODA la carrera desde web_jugador_partidos. Sus tres columnas son DISJUNTAS
@@ -205,7 +205,7 @@ export async function getTarjetasTotales(cod: string): Promise<{ amarillas: numb
       rojas += p.rojas ?? 0
     }
     return { amarillas, dobles, rojas }
-  }, ['getTarjetasTotales', 'v1', hashCols(cols), cod], cod)   // clave derivada del select (cols izado); 'v1' = versión de lógica.
+  }, ['getTarjetasTotales', V_PUNTOS, 'v1', hashCols(cols), cod], cod)   // clave derivada del select (cols izado); 'v1' = versión de lógica.
 }
 
 // Cortes de percentil (métrica/categoría/temporada). Devuelve la 4-tupla o null si no hay fila.
@@ -230,7 +230,7 @@ export async function getPercentilCortes(
     // `cortes:elo_jugador:<t>`), y opcionalmente un barrido SEMANAL. Ver CHECKLIST (cobertura rebaremo). El key
     // sigue con codtempInt (caché por temporada). La clave va por hashCols(cols) (auto-invalida si cambian las
     // columnas) + 'v1' = versión de lógica (bump manual si cambia la fórmula/transformación, como el viejo 'v2').
-  }, ['getPercentilCortes', 'v1', hashCols(cols), metrica, String(categoria), codtempInt], [`cortes:${metrica}:${codtempInt}`])
+  }, ['getPercentilCortes', V_PUNTOS, 'v1', hashCols(cols), metrica, String(categoria), codtempInt], [`cortes:${metrica}:${codtempInt}`])
 }
 
 // Cortes de ELO por categoría/temporada, validados; si son degenerados o no hay, cae a CORTES_FIJOS.elo.
@@ -258,7 +258,7 @@ export async function getPartidosTemporada(cod: string, codtemp: string): Promis
     // el censo nocturno emite jugador:<cod>). Quitarle temporada: evita que el temporada:<activa> del ELO nocturno
     // enfríe la ficha cada noche en balde. Rebaremo (reescribe pts_fantasy): cubierto por el censo jugador: que
     // ya emite `_revalidar.py --temporada <c>` — ver CHECKLIST. La clave conserva codtemp (caché por temporada).
-  }, ['getPartidosTemporada', 'v1', hashCols(COLS_PART + ', es_local'), cod, String(codtemp)], cod)   // clave derivada del select (COLS_PART + es_local, el select real): añadir columna auto-invalida (antes el bug del flag `jugado` que no se cazó por no bumpear). 'v1' = versión de lógica. (Fase 1 opción 2.)
+  }, ['getPartidosTemporada', V_PUNTOS, 'v1', hashCols(COLS_PART + ', es_local'), cod, String(codtemp)], cod)   // clave derivada del select (COLS_PART + es_local, el select real): añadir columna auto-invalida (antes el bug del flag `jugado` que no se cazó por no bumpear). 'v1' = versión de lógica. (Fase 1 opción 2.)
 }
 
 // --- Ámbito: por competición de la temporada, la secuencia de jornadas con estado (incluidas ausencias) ---
@@ -402,7 +402,7 @@ export async function getAmbitoTemporada(cod: string, codtemp: string): Promise<
     // Tag SOLO jugador:<cod> (NO temporada:), como getPartidosTemporada: hechos de partido del jugador; el
     // temporada:<activa> nocturno los invalidaba en balde y enfriaba la ficha. Rebaremo cubierto por el censo
     // jugador: de `_revalidar.py --temporada <c>`. Clave conserva codtemp (caché por temporada).
-  }, ['getAmbitoTemporada', 'copa-acta-fc-prov-tramo-clubgrupo', cod, String(codtemp)], cod)   // -prov: marca de provisional (computa). copa-acta-fc: codacta + orden fecha (bugs 1/2) + resultado favor-contra
+  }, ['getAmbitoTemporada', V_PUNTOS, 'copa-acta-fc-prov-tramo-clubgrupo', cod, String(codtemp)], cod)   // -prov: marca de provisional (computa). copa-acta-fc: codacta + orden fecha (bugs 1/2) + resultado favor-contra
 }
 
 // --- Forma: ventanas de últimas 5 / 10 / temporada sobre los partidos JUGADOS de la temporada ---
