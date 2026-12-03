@@ -443,7 +443,7 @@ export default async function FichaCompeticionV2({ categoria, slugComp, slugGrup
     const { nombre, superficie } = parseCampo(r.campo)
     const txt = <>{nombre}{superficie && <span className="campo-sup"> · <SuperficieCampo superficie={superficie} /></span>}</>
     if (r.codigo_campo != null && camposConFicha.has(String(r.codigo_campo))) {
-      return <Link className="rmeta-campo" href={`/campos/${campoSlug(String(r.codigo_campo), nombre)}`}><MapPin size={11} strokeWidth={2.25} />{txt}</Link>
+      return <Link className="rmeta-campo" href={`/campos/${campoSlug(String(r.codigo_campo), r.campo)}`}><MapPin size={11} strokeWidth={2.25} />{txt}</Link>
     }
     const canLink = r.campo_lat != null || r.codigo_campo != null
     const href = canLink ? campoMapsUrl({ codigo: r.codigo_campo ?? null, nombre: r.campo, localidad: r.campo_localidad ?? null, lat: r.campo_lat ?? null, lng: r.campo_lng ?? null }) : null

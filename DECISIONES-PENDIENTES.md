@@ -1695,3 +1695,25 @@ mini-tabla de la ficha de equipo ni la vista global por zonas.
 Verificado en local a 390 y 1400 (Pref. Juvenil G5 J7 y J3, Copa RFEF fase de grupos): la columna fija sigue
 midiendo 172 / 280 px, el ancho de la tabla no cambia (746 px a 390, mismo scroll interno que antes) y la página
 no tiene scroll horizontal.
+
+### E-slug-campo · Slug de 10 campos con el código de superficie dentro (2026-12-03, PENDIENTE DE DECIDIR)
+
+El nombre mostrado ya no lleva el código de superficie esté donde esté (`parseCampo`). Con ese nombre cambiaría el slug
+de 10 campos. **No se ha cambiado ninguno**: `campoSlug` parte del nombre crudo y solo quita el código del final entre
+paréntesis, como antes (comprobado en los 421 campos: 0 slugs distintos).
+
+| URL actual (se mantiene) | URL con el nombre limpio |
+|---|---|
+| `11110216-valdemoro-anexo-estadio-bolitas-1-h-a` | `11110216-valdemoro-anexo-estadio-bolitas-1` |
+| `1203-majadahonda-atletico-de-madrid-c-d-ha-campo-2` | `1203-majadahonda-atletico-de-madrid-c-d-campo-2` |
+| `1224-majadahonda-atletico-de-madrid-c-d-ha-campo-3` | `1224-majadahonda-atletico-de-madrid-c-d-campo-3` |
+| `13397939-fuenlabrada-la-aldehuela-3-ha` | `13397939-fuenlabrada-la-aldehuela-3` |
+| `13708544-getafe-ciudad-deportiva-ha-5` | `13708544-getafe-ciudad-deportiva-5` |
+| `1415-parla-estadio-de-los-prados-ha` | `1415-parla-estadio-de-los-prados` |
+| `1451-getafe-javier-corredor-perales-del-rio-ha` | `1451-getafe-javier-corredor-perales-del-rio` |
+| `15185976-s-s-reyes-gabriel-pedregal-2-ha-ant-dehesa-vieja` | `15185976-s-s-reyes-gabriel-pedregal-2-ant-dehesa-vieja` |
+| `309493-s-s-reyes-gabriel-pedregal-1-ha-ant-dehesa-vieja` | `309493-s-s-reyes-gabriel-pedregal-1-ant-dehesa-vieja` |
+| `346757-idb-david-diez-de-la-cruz-antes-cc-los-rosales-ha` | `346757-idb-david-diez-de-la-cruz-antes-cc-los-rosales` |
+
+**Si se decide cambiarlos:** que `campoSlug` use `parseCampo(nombreCrudo).nombre`. La ficha ya redirige (308) cualquier
+slug antiguo al vigente, porque resuelve por el código del campo.

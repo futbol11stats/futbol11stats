@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 export default async function CamposPage() {
   const campos = (await getCamposIndex()).map((c) => {
     const nombre = parseCampo(c.nombre).nombre
-    return { codigo: c.codigo, nombre, localidad: c.localidad, provincia: c.provincia, nEquipos: c.nEquipos, href: `/campos/${campoSlug(c.codigo, nombre)}` }
+    return { codigo: c.codigo, nombre, localidad: c.localidad, provincia: c.provincia, nEquipos: c.nEquipos, href: `/campos/${campoSlug(c.codigo, c.nombre)}` }
   })
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">

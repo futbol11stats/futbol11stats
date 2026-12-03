@@ -127,7 +127,7 @@ export function ResultadoCampo({ c, tokens, onNavigate, active }: {
   const nombre = parseCampo(c.nombre_campo).nombre
   return (
     <Link
-      href={`/campos/${campoSlug(c.codigo_campo, nombre)}`}
+      href={`/campos/${campoSlug(c.codigo_campo, c.nombre_campo)}`}
       onClick={onNavigate}
       data-hit
       className={`flex items-center gap-2.5 px-3 py-2.5 transition-colors ${active ? 'bg-pitch-700' : 'hover:bg-pitch-700/60'}`}

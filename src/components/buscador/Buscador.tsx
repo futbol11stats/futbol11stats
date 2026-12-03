@@ -8,7 +8,7 @@ import { buscarJugadores, buscarEquipos, buscarClubes, buscarCampos, highlightTo
 import { jugadorHref } from '@/lib/jugador'
 import { equipoHref } from '@/lib/equipo'
 import { clubSlug } from '@/lib/clubSlug'
-import { campoSlug, parseCampo } from '@/lib/campoSlug'
+import { campoSlug } from '@/lib/campoSlug'
 import { ResultadoJugador, ResultadoEquipo, ResultadoClub, ResultadoCampo } from './Resultados'
 
 // Buscador del header (client): lupa siempre visible; al abrir despliega caja + resultados agrupados.
@@ -37,7 +37,7 @@ export default function Buscador({ suelo }: { suelo: number }) {
   const hits = [
     ...eq.map((e) => ({ href: equipoHref(e.codequipo, e.nombre) || '#' })),
     ...clu.map((c) => ({ href: `/clubes/${clubSlug(c.codclub, c.nombre_club)}` })),
-    ...cam.map((c) => ({ href: `/campos/${campoSlug(c.codigo_campo, parseCampo(c.nombre_campo).nombre)}` })),
+    ...cam.map((c) => ({ href: `/campos/${campoSlug(c.codigo_campo, c.nombre_campo)}` })),
     ...jug.map((j) => ({ href: jugadorHref(j.codjugador, j.nombre) })),
   ]
 

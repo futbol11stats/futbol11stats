@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const c = await getCampo(codigo)
   if (!c) return { title: 'Campo no encontrado | Fútbol11Stats' }
   const nombre = parseCampo(c.nombre).nombre
-  const canonical = `/campos/${campoSlug(c.codigo, nombre)}`
+  const canonical = `/campos/${campoSlug(c.codigo, c.nombre)}`
   const geo = [c.localidad, c.provincia].filter(Boolean).join(', ')
   const title = `${nombre}${c.localidad ? ` (${c.localidad})` : ''} — campo de fútbol | Fútbol11Stats`
   const description = `${nombre}${geo ? `, ${geo}` : ''}: ubicación, cómo llegar y los ${c.equipos.length} equipos del fútbol aficionado y juvenil de Madrid que juegan allí, en Fútbol11Stats.`
@@ -40,7 +40,7 @@ export default async function CampoPage({ params }: { params: Promise<{ slug: st
   if (!c) notFound()
 
   const { nombre, superficie } = parseCampo(c.nombre)
-  const canonicalSlug = campoSlug(c.codigo, nombre)
+  const canonicalSlug = campoSlug(c.codigo, c.nombre)
   if (slug !== canonicalSlug) permanentRedirect(`/campos/${canonicalSlug}`)
 
   const pin = campoMapsUrl({ codigo: c.codigo, nombre: c.nombre, localidad: c.localidad, lat: c.lat, lng: c.lng })

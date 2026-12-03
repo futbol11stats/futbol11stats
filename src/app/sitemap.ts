@@ -14,7 +14,6 @@ import { getTemporadasActivas, mapaActivas } from '@/lib/temporadas'
 import { getSitemapDatos, tabTieneDatos, type GrupoStat } from '@/lib/sitemapLastmod'
 import { getClubesIndex, clubSlug } from '@/lib/club'
 import { getCamposIndex, campoSlug } from '@/lib/campo'
-import { parseCampo } from '@/lib/campoSlug'
 import { partidoSlug } from '@/lib/partidoSlug'
 
 export const revalidate = 2592000 // ISR 30d (Fluid CPU): se regenera con cada deploy/re-export; el sitemap solo cambia al añadir grupos/temporadas nuevas
@@ -158,9 +157,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const campos = await getCamposIndex()
     urls.push({ url: `${SITE_URL}/campos`, lastModified: maxIso, changeFrequency: 'weekly', priority: 0.7 })
     for (const cp of campos) {
-      const nombre = parseCampo(cp.nombre).nombre
       urls.push({
-        url: `${SITE_URL}/campos/${campoSlug(cp.codigo, nombre)}`,
+        url: `${SITE_URL}/campos/${campoSlug(cp.codigo, cp.nombre)}`,
         lastModified: cp.lastIso ? `${cp.lastIso.slice(0, 4)}-${cp.lastIso.slice(4, 6)}-${cp.lastIso.slice(6, 8)}` : undefined,
         changeFrequency: 'monthly',
         priority: 0.5,

@@ -329,7 +329,7 @@ export default async function FichaEquipoV2({ cod, temporadaLabel }: { cod: stri
               const inner = <><MapPin size={12} strokeWidth={2.25} /><span>{nombre}</span>{superficie && <span className="campo-sup">· <SuperficieCampo superficie={superficie} /></span>}</>
               const tieneFicha = camposConFicha.has(String(campoInfo.codigo))
               if (tieneFicha) {
-                return <Link className="hero-campo" href={`/campos/${campoSlug(campoInfo.codigo, nombre)}`}>{inner}</Link>
+                return <Link className="hero-campo" href={`/campos/${campoSlug(campoInfo.codigo, campoInfo.nombre)}`}>{inner}</Link>
               }
               const href = campoMapsUrl(campoInfo)
               return href

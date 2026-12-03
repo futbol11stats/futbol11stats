@@ -278,7 +278,7 @@ export async function getPartido(codacta: string): Promise<PartidoFicha | null> 
     const { nombre: campoNombre, superficie: campoSuperficie } = parseCampo(r.campo)
     let campoHref: string | null
     if (r.codigo_campo && (await getCamposConFicha()).has(String(r.codigo_campo))) {
-      campoHref = `/campos/${campoSlug(String(r.codigo_campo), campoNombre)}`
+      campoHref = `/campos/${campoSlug(String(r.codigo_campo), r.campo)}`
     } else {
       campoHref = campoMapsUrl({ codigo: r.codigo_campo ?? null, nombre: r.campo, localidad: null, lat: r.campo_lat, lng: r.campo_lng })
     }
