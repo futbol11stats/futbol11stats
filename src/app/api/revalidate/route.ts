@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server'
 import { revalidateTag, revalidatePath } from 'next/cache'
+import { etiquetaReconocida } from '@/lib/etiquetas'
 
 // Revalidación bajo demanda. El pipeline (C:\rffm-pipeline) llama a este endpoint al terminar cada tanda
 // con las etiquetas de las entidades tocadas, y las fichas cacheadas (ISR 30d) se regeneran on-demand.
-// Esquema de etiquetas: comp:<codgrupo> · temporada:<cod> · equipo:<cod> · jugador:<cod> · indices.
+// Etiquetas que existen: ETIQUETAS (lib/etiquetas.ts).
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
@@ -51,5 +52,9 @@ export async function POST(req: Request) {
   for (const t of tags) revalidateTag(t, 'max')
   for (const p of paths) revalidatePath(p)
 
-  return NextResponse.json({ revalidated: true, tags: tags.length, paths: paths.length })
+  // Next acepta cualquier etiqueta: las desconocidas no refrescan nada. Se devuelven para que el pipeline avise.
+  return NextResponse.json({
+    revalidated: true, tags: tags.length, paths: paths.length,
+    reconocidas: tags.filter(etiquetaReconocida), desconocidas: tags.filter((t) => !etiquetaReconocida(t)),
+  })
 }

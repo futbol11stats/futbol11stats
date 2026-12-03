@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formacionXi, topeXi, subXi, xiPorFantasy } from './xiFormacion'
+import { formacionXi, topeXi, subXi, colocarXi, xiPorFantasy } from './xiFormacion'
 
 const xi = (lineas: string, tope: number | null = null, extra: Record<string, unknown> = {}) => {
   const [d, m, f] = lineas.split('-').map(Number)
@@ -32,5 +32,23 @@ describe('subtítulo del XI', () => {
   it('copa sin power ni pts_por_jornada cuenta como por fantasy; con power, no', () => {
     expect(xiPorFantasy(xi('4-3-3', null, { power_ranking: null }))).toBe(true)
     expect(xiPorFantasy(xi('4-3-3', null, { power_ranking: 7 }))).toBe(false)
+  })
+})
+
+describe('colocarXi', () => {
+  const xi = (s: string) => s.split(' ').map((posicion) => ({ posicion }))
+  it('con formación, cada uno en su línea', () => {
+    const c = colocarXi(xi('POR DEF DEF DEF MED MED MED MED DEL DEL DEL'))
+    expect(c.map((d) => d.y)).toEqual([88, 70, 70, 70, 48, 48, 48, 48, 24, 24, 24])
+    expect(c[0].x).toBe(50)
+  })
+  it('sin formación (portero + 10 «—»): dos filas de cinco y subtítulo sin formación', () => {
+    const s = xi('POR — — — — — — — — — DEL')
+    const c = colocarXi(s)
+    expect(c).toHaveLength(11)
+    expect(c.filter((d) => d.y === 62)).toHaveLength(5)
+    expect(c.filter((d) => d.y === 32)).toHaveLength(5)
+    expect(c.find((d) => d.p.posicion === 'DEL')!.y).toBe(32)
+    expect(subXi('jornada 4', s.map((j) => ({ ...j, tope_club: 3 })))).toBe('jornada 4 · máximo 3 por club')
   })
 })

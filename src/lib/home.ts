@@ -5,6 +5,7 @@
 // del digest en `web_grupos` (slug_comp/slug_grupo/categoria/jornada) — barato.
 import { supabase } from '@/lib/supabase'
 import { codToSlug } from '@/lib/temporadaSlug'
+import { cacheTagged } from '@/lib/cacheComp'
 
 // El "líder" en la forma que espera Panorama (LidCard lee nombre_equipo/escudo/codjugador/nombre + la métrica),
 // más la competición enlazada (nombre_comp/grupo_nombre/href) para pintarla bajo el líder.
@@ -26,26 +27,38 @@ export type HomeCifras = {
   equipos?: number | null; elo_medio?: number | null; porterias_cero?: number | null
 } | null
 
-export async function getHomeDigest(): Promise<{
-  categorias: HomeCatLider[]; metricas: HomeMetricas; cifras: HomeCifras; codtemporada: number | null
-}> {
+// Lecturas del digest, en crudo. Cuelgan de `home`, que el pipeline manda al republicarlo (y de `indices`, que la
+// portada ya llevaba por otras lecturas: así sigue leyendo fresco cuando se regenera por ellas). Un error LANZA: no
+// se cachea ni se sirve una portada sin líderes; la regeneración falla y queda la última buena.
+const leerDigest = () => cacheTagged(async () => {
   const [lid, cif] = await Promise.all([
     // select('*') (tabla diminuta): resiliente a las columnas de DESGLOSE de tarjetas (amarillas/dobles/rojas)
     // que el pipeline publicará en el digest para la tarjeta "Más tarjetas" -> aparecen solas sin tocar esto.
     supabase.from('web_home_lideres').select('*'),
     supabase.from('web_home_cifras').select('*').limit(1).maybeSingle(),
   ])
+  if (lid.error) throw lid.error
+  if (cif.error) throw cif.error
   const rows = (lid.data || []) as any[]
+  // Para el enlace de cada competición a su ficha de grupo. Lookup acotado a los codgrupos del digest.
+  const codgrupos = Array.from(new Set(rows.map((r) => r.codgrupo).filter(Boolean))) as string[]
+  if (!codgrupos.length) return { rows, cifras: cif.data, grupos: [] as any[] }
+  const g = await supabase.from('web_grupos')
+    .select('codgrupo, categoria, slug_comp, slug_grupo, jornada_actual').in('codgrupo', codgrupos)
+  if (g.error) throw g.error
+  return { rows, cifras: cif.data, grupos: (g.data || []) as any[] }
+}, ['getHomeDigest', 'v1'], ['home', 'indices'])
+
+export async function getHomeDigest(): Promise<{
+  categorias: HomeCatLider[]; metricas: HomeMetricas; cifras: HomeCifras; codtemporada: number | null
+}> {
+  const { rows, cifras, grupos } = await leerDigest()
   const codtemporada = (rows[0]?.codtemporada ?? null) as number | null
   const tempSlug = codtemporada != null ? codToSlug(codtemporada) : null
 
-  // Enlace de cada competición a su ficha de grupo. Lookup acotado a los codgrupos del digest.
-  const codgrupos = Array.from(new Set(rows.map((r) => r.codgrupo).filter(Boolean))) as string[]
   const hrefByGrupo = new Map<string, string>()
-  if (codgrupos.length && tempSlug) {
-    const { data: g } = await supabase.from('web_grupos')
-      .select('codgrupo, categoria, slug_comp, slug_grupo, jornada_actual').in('codgrupo', codgrupos)
-    for (const x of (g || []) as any[]) {
+  if (tempSlug) {
+    for (const x of grupos) {
       const rama = x.categoria === 'JUVENIL' ? 'juveniles' : 'aficionados'
       hrefByGrupo.set(String(x.codgrupo), `/madrid/${rama}/${x.slug_comp}/${x.slug_grupo}/${tempSlug}/jornada-${x.jornada_actual || 1}/clasificacion`)
     }
@@ -94,5 +107,5 @@ export async function getHomeDigest(): Promise<{
     elo: asJ(m.get('elo'), 'elo'),
     tarjetas: asJtar(m.get('tarjetas')),
   }
-  return { categorias, metricas, cifras: (cif.data ?? null) as HomeCifras, codtemporada }
+  return { categorias, metricas, cifras: (cifras ?? null) as HomeCifras, codtemporada }
 }

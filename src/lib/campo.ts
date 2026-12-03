@@ -1,5 +1,5 @@
 import { supabase, mapaCampoUrl } from '@/lib/supabase'
-import { cacheIndices } from '@/lib/cacheComp'
+import { cacheIndices, cacheTagged } from '@/lib/cacheComp'
 
 // Directorio y páginas de CAMPO (instalaciones). Datos: web_campo (nombre/dirección/localidad/provincia/CP/coords).
 // Los equipos que juegan en cada campo se derivan de los PARTIDOS (web_resultados.codigo_campo -> codequipo_local)
@@ -70,7 +70,7 @@ export type CampoFicha = {
 }
 
 export async function getCampo(codigo: string): Promise<CampoFicha | null> {
-  return cacheIndices(async () => {
+  return cacheTagged(async () => {
     const { data: cRaw, error } = await supabase.from('web_campo')
       .select('codigo_campo, nombre_campo, direccion, localidad, provincia, codigo_postal, lat, lng')
       .eq('codigo_campo', codigo).limit(1).maybeSingle()
@@ -118,7 +118,7 @@ export async function getCampo(codigo: string): Promise<CampoFicha | null> {
       mapaUrl: mr ? mapaCampoUrl(codigo, Number.isFinite(mapaVer) ? mapaVer : null) : null,
       equipos,
     }
-  }, ['getCampo', 'v1', codigo])
+  }, ['getCampo', 'v1', codigo], ['indices', `campo:${codigo}`])   // campo: lo manda curar_campo.py del pipeline
 }
 
 // Dirección postal de VARIOS campos de una vez, para `location.address` de los datos estructurados Event.

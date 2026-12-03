@@ -22,3 +22,17 @@ export const subXi = (base: string, xi: any[]): string => {
   const f = formacionXi(xi), t = topeXi(xi)
   return [base, f, t != null ? `máximo ${t} por club` : null].filter(Boolean).join(' · ')
 }
+
+// Dónde va cada jugador en el campo (x, y en %). Con formación: cada uno en su línea. XI SIN formación (portero + 10,
+// con posiciones «—»): los de campo en dos filas, que no se leen como una formación; en una sola se montaban los
+// nombres. Los que sí tienen línea conocida quedan hacia su lado (DEF abajo, DEL arriba).
+const LINE_Y: Record<string, number> = { POR: 88, DEF: 70, MED: 48, DEL: 24 }
+const ORDEN: Record<string, number> = { DEF: 0, MED: 1, DEL: 2 }
+export function colocarXi<T extends { posicion: string }>(xi: T[]): { p: T; x: number; y: number }[] {
+  const fila = (arr: T[], y: number) => arr.map((p, i) => ({ p, x: ((i + 1) / (arr.length + 1)) * 100, y }))
+  const de = (l: string) => xi.filter((p) => p.posicion === l)
+  if (xi.every((p) => p.posicion in LINE_Y)) return ['POR', 'DEF', 'MED', 'DEL'].flatMap((l) => fila(de(l), LINE_Y[l]))
+  const campo = xi.filter((p) => p.posicion !== 'POR').sort((a, b) => (ORDEN[a.posicion] ?? 1) - (ORDEN[b.posicion] ?? 1))
+  const mitad = Math.ceil(campo.length / 2)
+  return [...fila(de('POR'), LINE_Y.POR), ...fila(campo.slice(0, mitad), 62), ...fila(campo.slice(mitad), 32)]
+}

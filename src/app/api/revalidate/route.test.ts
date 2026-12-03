@@ -47,7 +47,7 @@ describe('POST /api/revalidate', () => {
   it('revalida tags y paths deduplicados y responde el recuento', async () => {
     const res = await POST(req({ tags: ['comp:1', 'comp:1', 'temporada:21'], paths: ['/madrid/x'] }, SECRET))
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ revalidated: true, tags: 2, paths: 1 })
+    expect(await res.json()).toEqual({ revalidated: true, tags: 2, paths: 1, reconocidas: ['comp:1', 'temporada:21'], desconocidas: [] })
     expect(rTag).toHaveBeenCalledTimes(2)
     expect(rTag).toHaveBeenCalledWith('comp:1', 'max')
     expect(rTag).toHaveBeenCalledWith('temporada:21', 'max')
@@ -76,6 +76,12 @@ describe('POST /api/revalidate', () => {
   it('ignora entradas que no son strings no vacías', async () => {
     const res = await POST(req({ tags: ['comp:1', 2, null, ''], paths: 'x' }, SECRET))
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ revalidated: true, tags: 1, paths: 0 })
+    expect(await res.json()).toEqual({ revalidated: true, tags: 1, paths: 0, reconocidas: ['comp:1'], desconocidas: [] })
+  })
+
+  it('dice qué etiquetas no reconoce', async () => {
+    const res = await POST(req({ tags: ['home', 'portada', 'comp:', 'grupo:1'] }, SECRET))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ reconocidas: ['home'], desconocidas: ['portada', 'comp:', 'grupo:1'] })
   })
 })

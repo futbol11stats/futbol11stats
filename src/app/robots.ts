@@ -21,6 +21,11 @@ async function nParticiones(tabla: string, key: string, chunk: number, fallback:
   }
 }
 
+// /api/ no es contenido: los .ics por partido (/api/ics/<codacta>) salían en Search Console como páginas sin indexar.
+// EXCEPCIÓN: /api/calendario/ (la suscripción al calendario de un equipo). Google Calendar la descarga desde sus
+// servidores y respeta robots.txt: bloquearla cortaría las suscripciones. La regla más larga gana al Disallow.
+const ABIERTO = ['/', '/api/calendario/']
+
 // robots enumera el sitemap principal + las particiones de los sitemaps de jugadores y equipos
 // (generateSitemaps produce /{jugadores,equipos}/sitemap/[id].xml). Google descubre ~40k fichas sin inflar sitemap.xml.
 export default async function robots(): Promise<MetadataRoute.Robots> {
@@ -50,21 +55,21 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     // variantes por temporada: facebookexternalhit es el de Instagram, Facebook y WhatsApp (de Meta solo se cierra
     // meta-externalagent, el de entrenamiento). Mismo criterio que la regla «Bypass vistas previas» del cortafuegos.
     rules: [
-      { userAgent: ['Googlebot', 'bingbot'], allow: '/' },
+      { userAgent: ['Googlebot', 'bingbot'], allow: ABIERTO, disallow: '/api/' },
       { userAgent: ['facebookexternalhit', 'Twitterbot', 'LinkedInBot', 'Slackbot', 'TelegramBot'], allow: '/' },
       {
-        userAgent: 'GoogleOther', allow: '/',
-        disallow: ['/madrid/jugador/', '/madrid/equipo/', '/madrid/partido/', '/madrid/aficionados/', '/madrid/juveniles/'],
+        userAgent: 'GoogleOther', allow: ABIERTO,
+        disallow: ['/api/', '/madrid/jugador/', '/madrid/equipo/', '/madrid/partido/', '/madrid/aficionados/', '/madrid/juveniles/'],
       },
       {
-        userAgent: 'GPTBot', allow: '/',
-        disallow: ['/madrid/jugador/', '/madrid/equipo/', '/madrid/partido/', '/madrid/aficionados/', '/madrid/juveniles/'],
+        userAgent: 'GPTBot', allow: ABIERTO,
+        disallow: ['/api/', '/madrid/jugador/', '/madrid/equipo/', '/madrid/partido/', '/madrid/aficionados/', '/madrid/juveniles/'],
       },
       {
         userAgent: ['ClaudeBot', 'CCBot', 'Google-Extended', 'Applebot-Extended', 'Bytespider', 'meta-externalagent'],
-        allow: '/', disallow: ['/madrid/jugador/', '/madrid/equipo/', '/madrid/partido/'],
+        allow: ABIERTO, disallow: ['/api/', '/madrid/jugador/', '/madrid/equipo/', '/madrid/partido/'],
       },
-      { userAgent: '*', allow: '/', disallow: ['/madrid/jugador/*/*', '/madrid/equipo/*/*'] },
+      { userAgent: '*', allow: ABIERTO, disallow: ['/api/', '/madrid/jugador/*/*', '/madrid/equipo/*/*'] },
     ],
     sitemap: [
       `${SITE_URL}/sitemap.xml`,

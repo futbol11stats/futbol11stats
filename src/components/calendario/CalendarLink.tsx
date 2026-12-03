@@ -8,6 +8,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 //     añadir por URL), que se abre ya relleno con un toque.
 // SSR y primer render usan `otherHref` (Android es la mayoría) -> sin desajuste de hidratación; en Apple se
 // intercambia tras montar. Todo el contenido (icono + texto) es el enlace.
+// nofollow: es una acción del usuario, no una página; los buscadores no deben seguirla.
 export default function CalendarLink({ appleHref, otherHref, className, children }: {
   appleHref: string; otherHref: string; className?: string; children: ReactNode
 }) {
@@ -19,5 +20,5 @@ export default function CalendarLink({ appleHref, otherHref, className, children
       || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1)
     setHref(isApple ? appleHref : otherHref)
   }, [appleHref, otherHref])
-  return <a className={className} href={href} target="_blank" rel="noopener noreferrer">{children}</a>
+  return <a className={className} href={href} target="_blank" rel="nofollow noopener noreferrer">{children}</a>
 }
