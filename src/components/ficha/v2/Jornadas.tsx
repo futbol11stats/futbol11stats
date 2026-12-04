@@ -212,7 +212,7 @@ export default function Jornadas({ comps, cortes }: { comps: CompAmbito[]; corte
         <div className="lg-row" style={{ marginTop: 6 }}>
           <span className="lg-item"><span className="gl" style={{ color: 'var(--ink)' }}><Camiseta size={13} /></span>Titular</span>
           <span className="lg-item"><span className="gl"><CamisetaHueca size={13} /></span>Suplente</span>
-          <span className="lg-item"><span className="gl" style={{ color: 'var(--ink-4)' }}><Guion size={11} /></span>No jugó</span>
+          <span className="lg-item"><span className="gl" style={{ color: 'var(--ink-4)' }}><Guion size={11} /></span>No convocado</span>
           <span className="lg-item"><span className="gl"><span className="banq" /></span>En el banquillo</span>
           {comp.jornadas.some((d) => d.estado.tipo === 'otro_equipo') && (
             <span className="lg-item"><span className="gl"><span className="otro-eq">⇄</span></span>Con su otro equipo</span>
