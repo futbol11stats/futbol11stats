@@ -118,9 +118,10 @@ export default function Jornadas({ comps, cortes }: { comps: CompAmbito[]; corte
     return <>{items}</>
   }
 
-  // Carril de rol: camiseta (titular/suplente) + cambio (salió/entró); no jugó -> guion. La expulsión ya
+  // Carril de rol: camiseta (titular/suplente) + cambio (salió/entró); no convocado -> guion. La expulsión ya
   // se ve como tarjeta roja en el carril de eventos, así que aquí no se duplica.
   function rol(d: JornadaDatum) {
+    if (d.estado.tipo === 'banquillo') return null   // ya lleva su punto; el guion es «No convocado»
     if (d.estado.tipo !== 'valor') return <span style={{ color: 'var(--ink-4)', display: 'flex' }}><Guion size={11} /></span>
     const r = derivarRol(!!d.titular, d.minutos ?? 0, d.rojas ?? 0, d.dobles ?? 0)
     const shirt = d.titular
