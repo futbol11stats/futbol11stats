@@ -18,6 +18,7 @@ import { fmtNum } from '@/lib/formato'
 import { porteriaACero } from '@/lib/porteroRanking'
 import MatchRow from '@/components/ficha/v2/MatchRow'
 import PlayerRow from '@/components/ui/PlayerRow'
+import { favoritoPronostico, NOTA_PRONOSTICO, ROTULO_PRONOSTICO } from '@/lib/pronostico'
 import SectionHeader from '@/components/ui/SectionHeader'
 import PartidoTabs from '@/components/ficha/PartidoTabs'
 import PlayerAvatar from '@/components/ui/PlayerAvatar'
@@ -202,13 +203,6 @@ function MiniForma({ m, teamCod }: { m: PartidoMini; teamCod: string }) {
 // ELO con PUNTO DE MILLAR (regla del sitio: 4+ cifras -> "1.266"): usa el formateador único fmtNum, no toString.
 const fmtElo = (n: number) => fmtNum(Math.round(n))
 const fmtDelta = (m: number) => `${m >= 0 ? '+' : '−'}${Math.abs(Math.round(m))}`
-function favoritoFrase(a: number | null, b: number | null): { texto: string; lado: 'local' | 'visitante' | 'igual' } | null {
-  if (a == null || b == null) return null
-  const d = a - b, ad = Math.abs(d)
-  if (ad < 15) return { texto: 'Llegaban igualados en ELO', lado: 'igual' }
-  const grado = ad >= 60 ? 'partía como claro favorito' : ad >= 25 ? 'partía por delante' : 'partía ligeramente por delante'
-  return { texto: grado, lado: d > 0 ? 'local' : 'visitante' }
-}
 // #3 Contexto de puesto (solo dentro de esta competición; requiere jornada anterior -> no en J1).
 function ctxPuesto(pre: number | null, post: number | null): string | null {
   if (pre == null || post == null) return null
@@ -240,37 +234,9 @@ function hitoTexto(h: PartidoFicha['hitos'][number]): string {
 
 // #3/#4 Tarjeta de pronóstico: ELO con el que llegaban ENFRENTADOS (como el marcador), la frase del favorito, y tras
 // el partido el ELO final + Δ + contexto de puesto por equipo. Nombres con NombreEquipo (bien formateados), no formatNombre.
-// VENTAJA DE LOCALÍA — MEDIDA sobre nuestros datos (web_resultados, liga, sin copa por sede a veces neutral):
-// el equipo local se lleva ≈0,540 de los puntos en igualdad de fuerzas. Estable en el tiempo (T17-T21: 0,538-0,549)
-// y entre categorías (juvenil 0,542 / aficionado 0,540), sobre ~106.000 partidos. Medido 2026-08-31.
-// Derivación: H = 400·log10(0,540/0,460) ≈ 28. A igualdad de ELO, +28 reproduce esa cuota 0,540.
-// Para revisar el criterio (o reajustar la localía), cambia SOLO esta constante — no toques la fórmula.
-const HOME_ADV_ELO = 28
-// Empate: el amateur empata ~15% (la mitad que el profesional). El pico de la banda (a igualdad) se calibra a ese ~15%.
-const DRAW_PEAK = 0.22
-
-// Probabilidad 1-X-2 DERIVADA DEL ELO (se calcula AL RENDERIZAR, con el ELO del momento). No es una predicción nuestra:
-// es la lectura estándar de la diferencia de ELO (logística D=400) + la localía medida + una banda de empate que crece
-// cuanto más igualados llegan. Sin decimales en pantalla: la proporción la da la barra y la lectura, la frase.
-function probsElo(a: number | null, b: number | null): { l: number; e: number; v: number } | null {
-  if (a == null || b == null) return null
-  const pl = 1 / (1 + Math.pow(10, -((a + HOME_ADV_ELO) - b) / 400))   // cuota de puntos esperada del local (con localía)
-  const pe = DRAW_PEAK * (1 - Math.abs(2 * pl - 1))                     // empate: máximo a la igualdad, ->0 si hay abismo
-  const l = Math.max(0, pl - pe / 2), v = Math.max(0, 1 - pl - pe / 2), e = Math.max(0, pe)
-  const s = l + e + v || 1
-  return { l: l / s, e: e / s, v: v / s }
-}
-// Porcentajes ENTEROS (sin decimales) que SUMAN 100, por mayor resto (evita 99/101). Uno por tramo: local/empate/
-// visitante. "62% · 23% · 15%" informa sin parecer una cuota de apuestas; la proporción exacta la da la barra.
-function pct3(p: { l: number; e: number; v: number }): [number, number, number] {
-  const raw = [p.l * 100, p.e * 100, p.v * 100]
-  const out = raw.map(Math.floor)
-  const resto = 100 - out.reduce((a, b) => a + b, 0)
-  const orden = raw.map((x, i) => [x - Math.floor(x), i] as [number, number]).sort((a, b) => b[0] - a[0])
-  for (let k = 0; k < resto; k++) out[orden[k % 3][1]]++
-  return out as [number, number, number]
-}
-
+// PROBABILIDAD 1-X-2: NO se calcula aquí (11/12). Es la fila PUBLICADA de web_pronostico (p.pronostico, lib/pronostico.ts), la
+// misma que la previa de redes y el informe de rival. Los % enteros que se leen son los publicados; el ancho de la barra, las
+// probabilidades con 2 decimales SOLO en el CSS.
 function PronoCard({ p }: { p: PartidoFicha }) {
   const hayPre = p.eloPreLocal != null && p.eloPreVisitante != null
   // SUSPENDIDO: no hay "tras el partido". Sin resultado no hay ELO posterior, y si la fila trajera uno
@@ -282,9 +248,12 @@ function PronoCard({ p }: { p: PartidoFicha }) {
   // la fila trajera un elo_post residual, no se ha computado.
   const sinPost = p.estadoPartido === 'suspendido' || p.provisional
   const hayPost = !sinPost && p.eloPostLocal != null && p.eloPostVisitante != null
-  const fav = favoritoFrase(p.eloPreLocal, p.eloPreVisitante)
-  const prob = probsElo(p.eloPreLocal, p.eloPreVisitante)
-  const pc = prob ? pct3(prob) : null
+  const prob = p.pronostico
+  const pc = prob ? prob.pct : null
+  const fav = favoritoPronostico(prob)   // de la barra: nunca la contradice
+  // La fila de ELO resalta el ELO MÁS ALTO (es lo que dice esa fila), no el favorito de la barra: con el modelo de goles pueden no
+  // coincidir (un equipo con menos ELO y mejores números de la temporada), y resaltar el ELO bajo parecería una errata.
+  const eloAlto = hayPre ? ((p.eloPreLocal as number) > (p.eloPreVisitante as number) ? 'local' : (p.eloPreVisitante as number) > (p.eloPreLocal as number) ? 'visitante' : null) : null
   // Retirado tras el partido: en lugar del puesto («Nº en la clasificación · sube/baja») va RETIRADO, aunque no
   // haya jornada anterior con la que comparar.
   const ctxL = p.retiradoPostLocal ? RETIRADO : ctxPuesto(p.posPreLocal, p.posPostLocal)
@@ -295,7 +264,7 @@ function PronoCard({ p }: { p: PartidoFicha }) {
   const rasL = sinPost ? null : p.rachasTrasLocal, rasV = sinPost ? null : p.rachasTrasVisitante
   const cambia = (r: RachasTras | null) => !!r && [r.marcando, r.victorias, r.invicto].some((x) => x.antes !== x.despues)
   const hayRas = cambia(rasL) || cambia(rasV)   // si todas quedan 0 → 0 no hay nada que enseñar
-  if (!hayPre && !hayPost && !postL && !postV && !hayRas) return null
+  if (!hayPre && !prob && !hayPost && !postL && !postV && !hayRas) return null
   const favLado = fav && fav.lado !== 'igual' ? (fav.lado === 'local' ? p.local : p.visitante) : null
   // Escudo SIEMPRE primero en el marcado; el CSS coloca el del visitante a la derecha en escritorio (fila enfrentada)
   // y apila ambos a ancho completo en móvil (escudo a la izquierda). pp-info toma el ancho restante -> sin amontonar.
@@ -311,16 +280,16 @@ function PronoCard({ p }: { p: PartidoFicha }) {
   )
   return (
     <section className="prono gc-prono">
-      <div className="prono-k">Pronóstico · probabilidad por ELO</div>
+      <div className="prono-k">{ROTULO_PRONOSTICO}</div>
       {hayPre && (
         <div className="prono-elos">
           <EscudoBox escudo={p.local.escudo} nombre={p.local.nombre} size={20} radius={4} />
-          <span className="pe-vals"><b className={fav?.lado === 'local' ? 'fav' : ''}>{fmtElo(p.eloPreLocal as number)}</b><span className="pe-sep">—</span><b className={fav?.lado === 'visitante' ? 'fav' : ''}>{fmtElo(p.eloPreVisitante as number)}</b></span>
+          <span className="pe-vals"><b className={eloAlto === 'local' ? 'fav' : ''}>{fmtElo(p.eloPreLocal as number)}</b><span className="pe-sep">—</span><b className={eloAlto === 'visitante' ? 'fav' : ''}>{fmtElo(p.eloPreVisitante as number)}</b></span>
           <EscudoBox escudo={p.visitante.escudo} nombre={p.visitante.nombre} size={20} radius={4} />
         </div>
       )}
       {prob && pc && (<>
-        {/* Barra de probabilidad DERIVADA DEL ELO: local | empate | visitante. El ancho lleva 2 decimales SOLO en el
+        {/* Barra de probabilidad PUBLICADA (web_pronostico): local | empate | visitante. El ancho lleva 2 decimales SOLO en el
             CSS (nunca visibles); sobre cada tramo, el % ENTERO (sin decimales, suman 100) — informa sin parecer cuota. */}
         <div className="prono-bar" aria-hidden="true">
           <span className="pb pb-l" style={{ width: `${(prob.l * 100).toFixed(2)}%` }} />
@@ -335,7 +304,7 @@ function PronoCard({ p }: { p: PartidoFicha }) {
         <div className="prono-barleg"><span>Local</span><span>Empate</span><span>Visitante</span></div>
       </>)}
       {fav && <div className="prono-fav">{favLado ? <><b><NombreEquipo codequipo={favLado.codequipo} nombre={favLado.nombre} /></b> {fav.texto}</> : fav.texto}</div>}
-      {prob && <div className="prono-note">Probabilidad estimada a partir del ELO, no una predicción.</div>}
+      {prob && <div className="prono-note">{NOTA_PRONOSTICO}</div>}
       {(hayPost || postL || postV || hayRas) && <>
         <div className="prono-div"><span>tras el partido</span></div>
         <div className="prono-post">

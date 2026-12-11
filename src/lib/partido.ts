@@ -8,6 +8,7 @@ import { getCamposConFicha } from '@/lib/campo'
 import { fichasExistentes, jugadorHref } from '@/lib/jugador'
 import { claveFechaDesc } from '@/lib/fechaOrden'
 import { esProvisional, parseIncidencia, type Incidencia } from '@/lib/rotulos'
+import { COLS_PRONOSTICO, pronosticoDeFila, type FilaPronostico, type Pronostico } from '@/lib/pronostico'
 import { tandaPenaltis, type Tanda } from '@/lib/penaltis'
 import { subtipoGol, esColumnaInexistente, type GolEv } from '@/lib/golSubtipo'
 import { anterioresAl, rachasDe, rachasTras, type Rachas, type RachasTras } from '@/lib/rachasPartido'
@@ -76,6 +77,8 @@ export type PartidoFicha = {
   // elo/pos = null cuando no hay dato (equipo sin histórico) — se trata como "sin dato", no como equipo flojo.
   eloPreLocal: number | null; eloPreVisitante: number | null
   eloPostLocal: number | null; eloPostVisitante: number | null
+  // 1X2 PUBLICADO por el pipeline (web_pronostico, modelo_goles.py; 11/12): la web no calcula nada. null = sin porcentaje.
+  pronostico: Pronostico | null
   movEloLocal: number | null; movEloVisitante: number | null
   posPreLocal: number | null; posPostLocal: number | null
   posPreVisitante: number | null; posPostVisitante: number | null
@@ -286,10 +289,11 @@ export async function getPartido(codacta: string): Promise<PartidoFicha | null> 
     // Forma, rachas y H2H = como llegaban AL PARTIDO: solo partidos anteriores a él (fecha+hora), sin el propio ni
     // los PROVISIONALES (acta abierta, no computan). Ver rachasPartido.ts.
     const ref = { codacta: String(r.codacta ?? ''), fecha: r.fecha, hora: r.hora }
-    const [histL, histV, h2h, arbRaw, entRaw] = await Promise.all([
+    const [histL, histV, h2h, arbRaw, entRaw, pronRaw] = await Promise.all([
       historialDe(codeqL), historialDe(codeqV), enfrentamientos(codeqL, codeqV),
       supabase.from('web_partido_arbitro').select('nombre, rol').eq('codacta', r.codacta),
       supabase.from('web_partido_entrenador').select('codequipo, nombre').eq('codacta', r.codacta),
+      supabase.from('web_pronostico').select(COLS_PRONOSTICO).eq('codacta', r.codacta).maybeSingle(),
     ])
     // Árbitros: SOLO nombre + rol (principal primero). Sin enlace, sin ranking, sin agregación por árbitro — nunca
     // (decisión de privacidad del pipeline). Entrenador jefe por equipo.
@@ -406,11 +410,12 @@ export async function getPartido(codacta: string): Promise<PartidoFicha | null> 
       arbitros, entrenadorLocal: entMap.get(codeqL) ?? null, entrenadorVisitante: entMap.get(codeqV) ?? null,
       eloPreLocal, eloPreVisitante,
       eloPostLocal, eloPostVisitante,
+      pronostico: pronosticoDeFila(pronRaw.data as FilaPronostico | null),
       movEloLocal: mov(eloPreLocal, eloPostLocal), movEloVisitante: mov(eloPreVisitante, eloPostVisitante),
       posPreLocal: posL.posPre, posPostLocal: posL.posPost,
       posPreVisitante: posV.posPre, posPostVisitante: posV.posPost,
       retiradoPostLocal: posL.retPost, retiradoPostVisitante: posV.retPost,
       hitos,
     }
-  }, ['getPartido', V_PUNTOS, 'v18-subtipo-gol', String(r.codacta)], [String(r.codgrupo)], r.codtemporada)
+  }, ['getPartido', V_PUNTOS, 'v19-pronostico', String(r.codacta)], [String(r.codgrupo)], r.codtemporada)
 }
