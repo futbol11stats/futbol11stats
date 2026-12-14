@@ -48,7 +48,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     activas = new Map()
   }
 
-  // Datos por grupo (RPC web_sitemap_grupos): lastmod real + contadores para el GATE anti-thin.
+  // Datos por grupo (tabla web_sitemap_grupo, la rellena el pipeline): lastmod real + contadores para el GATE anti-thin.
   // gateOn=false si el RPC falló/vino vacío -> NO se filtra nada (comportamiento anterior): el gate NUNCA
   // vacía el sitemap. maxIso = fecha más reciente del sitio (home/landings).
   const datos = await getSitemapDatos()
