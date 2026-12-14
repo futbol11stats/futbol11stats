@@ -1,11 +1,16 @@
 import { unstable_cache } from 'next/cache'
 import { supabase } from '@/lib/supabase'
 
-// Última jornada JUGADA de un grupo, de la vista `web_ultima_jornada_jugada` que publica el pipeline.
-// "Jugada" = con marcador Y sin `incidencia`; la definición vive en la vista, no aquí, para que web y
-// pipeline no puedan discrepar.
+// Última jornada JUGADA de un grupo, de la tabla `web_ultima_jornada` que rellena el pipeline al final de cada
+// export (función refrescar_web_ultima_jornada, _export_supabase.py). "Jugada" = con marcador Y sin `incidencia`;
+// la definición vive en el pipeline, no aquí, para que web y pipeline no puedan discrepar.
 //
-// LA FILA AUSENTE ES AUSENCIA DE DATO, NO JORNADA 0. Un grupo que no ha jugado nada NO sale en la vista.
+// TABLA Y NO VISTA (14/12/2026). Hasta entonces se leía la vista `web_ultima_jornada_jugada`, que recorría
+// web_resultados entera en cada visita y, con la base fuera de memoria, se cortaba por el límite de 3 s de las
+// consultas anónimas (87 cortes del 8 al 14/12). La tabla tiene la misma definición (comprobado fila a fila en
+// los 503 grupos antes del cambio) y se lee por su clave. La vista sigue publicada, sin lectores.
+//
+// LA FILA AUSENTE ES AUSENCIA DE DATO, NO JORNADA 0. Un grupo que no ha jugado nada NO tiene fila.
 // Hoy es 1 de 91, pero en agosto son todos: ése es el caso normal, no la excepción.
 //
 // FUERA DE ALCANCE A PROPÓSITO: LA COPA. Sus resultados se publican bajo el codgrupo de FAMILIA y su
@@ -33,18 +38,18 @@ const COLS = 'jornada, partidos_jugados, partidos_jornada, jornadas_jugadas'
 //
 // No usa cacheComp porque su TTL son 30 días fijos.
 const leer = (codgrupo: string, codtemporada: number) => unstable_cache(async () => {
-  const { data, error } = await supabase.from('web_ultima_jornada_jugada')
+  const { data, error } = await supabase.from('web_ultima_jornada')
     .select(COLS)
     .eq('codgrupo', String(codgrupo)).eq('codtemporada', codtemporada)
-    // La vista trae una fila por (temporada, grupo), pero el orden va explícito igualmente: `fecha_ref` es
-    // la fecha de REFERENCIA de la jornada (no la del partido) y el número de jornada solo rompe empates
-    // exactos de fecha. Si algún día la vista devolviera más de una, se coge la que manda.
+    // La clave de la tabla es (temporada, grupo): una fila como mucho. El orden va explícito igualmente:
+    // `fecha_ref` es la fecha de REFERENCIA de la jornada (no la del partido) y el número de jornada solo
+    // rompe empates exactos de fecha.
     .order('fecha_ref', { ascending: false }).order('jornada', { ascending: false })
     .limit(1)
   if (error) throw new Error(`[ultima-jornada] ${codgrupo}/${codtemporada}: ${error.message || 'error sin mensaje'}`)
   const row = (data || [])[0] as UltimaJornada | undefined
   return row ?? null
-}, ['getUltimaJornadaJugada', 'v1', String(codgrupo), String(codtemporada)],
+}, ['getUltimaJornadaJugada', 'v2-tabla', String(codgrupo), String(codtemporada)],
    { tags: [`comp:${codgrupo}`], revalidate: 3600 })()
 
 // TRES estados, y la diferencia importa porque de esto cuelga un redirect:

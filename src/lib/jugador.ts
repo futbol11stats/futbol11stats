@@ -6,6 +6,7 @@
 import { supabase } from '@/lib/supabase'
 import { formatNombre } from '@/lib/supabase'
 import { codToSlug, TEMP_COD_BASE } from '@/lib/temporadaSlug'
+import { getTemporadaEnCurso } from '@/lib/temporadas'
 
 export { formatNombre }
 
@@ -169,9 +170,12 @@ export type CompaneroTop = {
 }
 
 // "Ha jugado con": deja solo compañeros ACTIVOS en la temporada actual o la anterior (codtemporada_ultima
-// >= actual-1); descarta a quien lleva dos o más temporadas inactivo. La temporada actual = el máximo
-// codtemporada_ultima del sistema (codtemporada es TEXT de 2 dígitos "17".."21", así que el orden lexical
-// coincide con el numérico). NOTA: web_jugador.companeros_top viene capado (~5-6) por el pipeline, así que
+// >= actual-1); descarta a quien lleva dos o más temporadas inactivo. La temporada actual = la temporada EN
+// CURSO de getTemporadaEnCurso() (web_temporada_activa, cacheada con la etiqueta `indices`). Hasta el 14/12 era
+// el máximo de web_jugador.codtemporada_ultima con una consulta por visita que recorría la tabla entera y, con
+// la base fuera de memoria, se cortaba por el límite de 3 s (255 cortes del 8 al 14/12); entonces la temporada
+// quedaba en 0 y el filtro se saltaba. Si la temporada en curso no se puede leer, igual: sin filtro (mejor
+// mostrar que ocultar). NOTA: web_jugador.companeros_top viene capado (~5-6) por el pipeline, así que
 // tras filtrar puede quedar por debajo de 6 y NO hay pool para "coger el siguiente que cumpla"; para
 // rellenar hasta 6 el pipeline tendría que exportar una lista más larga (idealmente con codtemporada_ultima).
 //
@@ -183,9 +187,9 @@ export type CompaneroTop = {
 export async function companerosActivos(companeros: CompaneroTop[]): Promise<CompaneroTop[]> {
   if (!companeros.length) return []
   const ids = companeros.map((c) => c.codjugador)
-  const [lastRes, maxRes] = await Promise.all([
+  const [lastRes, actual] = await Promise.all([
     supabase.from('web_jugador').select('codjugador, codtemporada_ultima, elo_actual').in('codjugador', ids),
-    supabase.from('web_jugador').select('codtemporada_ultima').order('codtemporada_ultima', { ascending: false }).limit(1),
+    getTemporadaEnCurso().catch(() => 0),   // 0 = sin referencia: no se filtra (como antes si fallaba)
   ])
   const filas = new Map<string, { ult: number; elo: number | null }>(
     ((lastRes.data || []) as any[]).map((r) => [
@@ -193,7 +197,6 @@ export async function companerosActivos(companeros: CompaneroTop[]): Promise<Com
       { ult: parseInt(r.codtemporada_ultima, 10), elo: r.elo_actual != null ? Number(r.elo_actual) : null },
     ]),
   )
-  const actual = maxRes.data?.[0] ? parseInt((maxRes.data[0] as any).codtemporada_ultima, 10) : 0
   // ELO vivo de la fila; el del payload solo como respaldo (export antiguo / fila sin ELO).
   const conElo = companeros.map((c) => {
     const f = filas.get(String(c.codjugador))
