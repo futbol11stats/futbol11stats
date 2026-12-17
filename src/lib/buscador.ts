@@ -93,15 +93,28 @@ function rankPrefijo<T extends { nombre: string }>(rows: T[], q: string): T[] {
   return [...pre, ...resto]
 }
 
-export async function buscarJugadores(q: string, limit: number, offset = 0): Promise<{ rows: JugadorHit[]; count: number }> {
-  const toks = queryTokens(q)
-  if (normFull(q).length < 2 || toks.length === 0) return { rows: [], count: 0 }
-  let query = supabase.from('web_jugador').select(COLS_J, { count: 'exact' })
+// JUGADORES: solo palabras de 3 letras o más (Fernando, 17/12/2026). Con 1-2 letras el índice de trigramas de
+// nombre_busqueda no sirve y la consulta recorre web_jugador entera (91 MB, 2,8 s medidos con «ez»): 12 cortes por el
+// límite de 3 s la noche del 16-17/12. Las de 1-2 letras se ignoran si hay otra de 3 o más («J Garcia» busca «GARCIA»);
+// si no hay ninguna, no se consulta.
+export const MIN_LETRAS_JUGADOR = 3
+export function tokensJugador(q: string): string[] {
+  return queryTokens(q).filter((t) => t.length >= MIN_LETRAS_JUGADOR)
+}
+
+// Sin recuento exacto (17/12/2026): count=exact hacía que PostgREST recorriera dos veces las filas que casan (la página y
+// el total). Se pide UNA fila de más para saber si hay página siguiente; el total no se dice.
+// `consultada` = false cuando no hay ninguna palabra de 3 letras: la interfaz dice «Escribe al menos 3 letras».
+export async function buscarJugadores(q: string, limit: number, offset = 0): Promise<{ rows: JugadorHit[]; hayMas: boolean; consultada: boolean }> {
+  const toks = tokensJugador(q)
+  if (toks.length === 0) return { rows: [], hayMas: false, consultada: false }
+  let query = supabase.from('web_jugador').select(COLS_J)
   for (const t of toks) query = query.ilike(COL_JUG, `%${t}%`)
   // Titular histórico sobre el tocayo de un partido: pj_total DESC. Desempate por código: con empates (muchos
   // jugadores con el mismo pj_total) el orden no es estable entre páginas y «ver más» repetía u omitía filas.
-  const { data, count } = await query.order('pj_total', { ascending: false, nullsFirst: false }).order('codjugador').range(offset, offset + limit - 1)
-  return { rows: rankPrefijo((data || []) as unknown as JugadorHit[], q), count: count || 0 }
+  const { data } = await query.order('pj_total', { ascending: false, nullsFirst: false }).order('codjugador').range(offset, offset + limit)
+  const filas = (data || []) as unknown as JugadorHit[]
+  return { rows: rankPrefijo(filas.slice(0, limit), q), hayMas: filas.length > limit, consultada: true }
 }
 
 export async function buscarEquipos(q: string, limit: number, offset = 0): Promise<{ rows: EquipoHit[]; count: number }> {

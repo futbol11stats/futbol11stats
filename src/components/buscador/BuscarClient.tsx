@@ -18,7 +18,9 @@ export default function BuscarClient({ initialQ, suelo }: { initialQ: string; su
   const [eq, setEq] = useState<EquipoHit[]>([])
   const [clu, setClu] = useState<ClubHit[]>([])
   const [cam, setCam] = useState<CampoHit[]>([])
-  const [nJug, setNJug] = useState(0)
+  // Jugadores sin total (17/12/2026): solo si hay página siguiente, y si la consulta se ha hecho (palabras de 3 letras).
+  const [jugHayMas, setJugHayMas] = useState(false)
+  const [jugConsultada, setJugConsultada] = useState(false)
   const [nEq, setNEq] = useState(0)
   const [nClu, setNClu] = useState(0)
   const [nCam, setNCam] = useState(0)
@@ -35,15 +37,16 @@ export default function BuscarClient({ initialQ, suelo }: { initialQ: string; su
   useEffect(() => {
     const url = q ? `/buscar?q=${encodeURIComponent(q)}` : '/buscar'
     window.history.replaceState(null, '', url)
-    if (!valida) { setJug([]); setEq([]); setClu([]); setCam([]); setNJug(0); setNEq(0); setNClu(0); setNCam(0); setLoading(false); return }
+    if (!valida) { setJug([]); setEq([]); setClu([]); setCam([]); setJugHayMas(false); setJugConsultada(false); setNEq(0); setNClu(0); setNCam(0); setLoading(false); return }
     setLoading(true)
     const id = setTimeout(async () => {
       const query = q
       const [re, rc, rk, rj] = await Promise.all([buscarEquipos(query, PAGE), buscarClubes(query, PAGE), buscarCampos(query, PAGE), buscarJugadores(query, PAGE)])
       if (query !== q) return
-      setEq(re.rows); setNEq(re.count); setClu(rc.rows); setNClu(rc.count); setCam(rk.rows); setNCam(rk.count); setJug(rj.rows); setNJug(rj.count)
+      setEq(re.rows); setNEq(re.count); setClu(rc.rows); setNClu(rc.count); setCam(rk.rows); setNCam(rk.count)
+      setJug(rj.rows); setJugHayMas(rj.hayMas); setJugConsultada(rj.consultada)
       // Pestaña por defecto: la que tenga resultados (jugadores > equipos > clubes > campos).
-      setTab(rj.count > 0 ? 'jugadores' : re.count > 0 ? 'equipos' : rc.count > 0 ? 'clubes' : rk.count > 0 ? 'campos' : 'jugadores')
+      setTab(rj.rows.length > 0 ? 'jugadores' : re.count > 0 ? 'equipos' : rc.count > 0 ? 'clubes' : rk.count > 0 ? 'campos' : 'jugadores')
       setLoading(false)
     }, 250)
     return () => clearTimeout(id)
@@ -51,7 +54,7 @@ export default function BuscarClient({ initialQ, suelo }: { initialQ: string; su
 
   const cargarMas = async () => {
     setMasLoading(true)
-    if (tab === 'jugadores') { const r = await buscarJugadores(q, PAGE, jug.length); setJug((x) => [...x, ...r.rows]) }
+    if (tab === 'jugadores') { const r = await buscarJugadores(q, PAGE, jug.length); setJug((x) => [...x, ...r.rows]); setJugHayMas(r.hayMas) }
     else if (tab === 'equipos') { const r = await buscarEquipos(q, PAGE, eq.length); setEq((x) => [...x, ...r.rows]) }
     else if (tab === 'clubes') { const r = await buscarClubes(q, PAGE, clu.length); setClu((x) => [...x, ...r.rows]) }
     else { const r = await buscarCampos(q, PAGE, cam.length); setCam((x) => [...x, ...r.rows]) }
@@ -59,7 +62,10 @@ export default function BuscarClient({ initialQ, suelo }: { initialQ: string; su
   }
 
   const lista = tab === 'jugadores' ? jug : tab === 'equipos' ? eq : tab === 'clubes' ? clu : cam
-  const total = tab === 'jugadores' ? nJug : tab === 'equipos' ? nEq : tab === 'clubes' ? nClu : nCam
+  const total = tab === 'jugadores' ? jug.length : tab === 'equipos' ? nEq : tab === 'clubes' ? nClu : nCam
+  const hayMas = tab === 'jugadores' ? jugHayMas : lista.length < total
+  // Recuento de la pestaña Jugadores: sin total exacto, «más de N» si hay página siguiente.
+  const etiquetaJug = !jugConsultada ? '–' : jugHayMas ? `más de ${jug.length}` : String(jug.length)
 
   return (
     <div>
@@ -93,14 +99,17 @@ export default function BuscarClient({ initialQ, suelo }: { initialQ: string; su
                   tab === t ? 'border-grass-400 text-white' : 'border-transparent text-chalk-600 hover:text-white'
                 }`}
               >
-                {TAB_LABEL[t]} <span className="text-chalk-600">({t === 'jugadores' ? nJug : t === 'equipos' ? nEq : t === 'clubes' ? nClu : nCam})</span>
+                {TAB_LABEL[t]} <span className="text-chalk-600">({t === 'jugadores' ? etiquetaJug : t === 'equipos' ? nEq : t === 'clubes' ? nClu : nCam})</span>
               </button>
             ))}
           </div>
 
           {/* Lista */}
           <div className="bg-pitch-800 rounded-xl border border-pitch-700 divide-y divide-pitch-700/60 overflow-hidden">
-            {lista.length === 0 && !loading && (
+            {tab === 'jugadores' && !jugConsultada && !loading && (
+              <p className="px-3 py-8 text-center text-sm text-chalk-600">Escribe al menos 3 letras</p>
+            )}
+            {lista.length === 0 && !loading && (tab !== 'jugadores' || jugConsultada) && (
               <p className="px-3 py-8 text-center text-sm text-chalk-600">Sin {tab} para «{q}»</p>
             )}
             {tab === 'jugadores'
@@ -112,7 +121,7 @@ export default function BuscarClient({ initialQ, suelo }: { initialQ: string; su
                   : cam.map((c) => <ResultadoCampo key={c.codigo_campo} c={c} tokens={tokens} />)}
           </div>
 
-          {lista.length < total && (
+          {hayMas && (
             <button
               type="button"
               onClick={cargarMas}
@@ -120,7 +129,7 @@ export default function BuscarClient({ initialQ, suelo }: { initialQ: string; su
               className="mt-3 mx-auto flex items-center gap-1.5 text-xs font-medium text-grass-400 hover:text-grass-300 transition-colors disabled:opacity-50"
             >
               {masLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              Cargar más ({lista.length} de {total})
+              {tab === 'jugadores' ? 'Cargar más' : `Cargar más (${lista.length} de ${total})`}
             </button>
           )}
 

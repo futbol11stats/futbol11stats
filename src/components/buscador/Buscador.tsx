@@ -22,7 +22,9 @@ export default function Buscador({ suelo }: { suelo: number }) {
   const [eq, setEq] = useState<EquipoHit[]>([])
   const [clu, setClu] = useState<ClubHit[]>([])
   const [cam, setCam] = useState<CampoHit[]>([])
-  const [nJug, setNJug] = useState(0)
+  // Jugadores sin total (17/12/2026): solo si hay más de los que se enseñan, y si se ha consultado (palabras de 3 letras).
+  const [jugHayMas, setJugHayMas] = useState(false)
+  const [jugConsultada, setJugConsultada] = useState(false)
   const [nEq, setNEq] = useState(0)
   const [nClu, setNClu] = useState(0)
   const [nCam, setNCam] = useState(0)
@@ -43,14 +45,15 @@ export default function Buscador({ suelo }: { suelo: number }) {
 
   // Debounce de la consulta.
   useEffect(() => {
-    if (!valida) { setJug([]); setEq([]); setClu([]); setCam([]); setNJug(0); setNEq(0); setNClu(0); setNCam(0); setLoading(false); return }
+    if (!valida) { setJug([]); setEq([]); setClu([]); setCam([]); setJugHayMas(false); setJugConsultada(false); setNEq(0); setNClu(0); setNCam(0); setLoading(false); return }
     setLoading(true)
     const id = setTimeout(async () => {
       const query = q
       const [re, rc, rk, rj] = await Promise.all([buscarEquipos(query, 4), buscarClubes(query, 4), buscarCampos(query, 4), buscarJugadores(query, 8)])
       // Evita pisar con una respuesta vieja si la query ya cambió.
       if (query !== q) return
-      setEq(re.rows); setNEq(re.count); setClu(rc.rows); setNClu(rc.count); setCam(rk.rows); setNCam(rk.count); setJug(rj.rows); setNJug(rj.count)
+      setEq(re.rows); setNEq(re.count); setClu(rc.rows); setNClu(rc.count); setCam(rk.rows); setNCam(rk.count)
+      setJug(rj.rows); setJugHayMas(rj.hayMas); setJugConsultada(rj.consultada)
       setActive(-1); setLoading(false)
     }, 250)
     return () => clearTimeout(id)
@@ -82,7 +85,7 @@ export default function Buscador({ suelo }: { suelo: number }) {
     }
   }
 
-  const total = nEq + nClu + nCam + nJug
+  const total = nEq + nClu + nCam + jug.length
 
   return (
     <div ref={boxRef} className="relative flex items-center">
@@ -120,7 +123,9 @@ export default function Buscador({ suelo }: { suelo: number }) {
           {valida && (
             <div className="max-h-[70vh] overflow-y-auto">
               {total === 0 && !loading && (
-                <p className="px-3 py-6 text-center text-sm text-chalk-600">Sin resultados para «{q}»</p>
+                <p className="px-3 py-6 text-center text-sm text-chalk-600">
+                  {jugConsultada ? <>Sin resultados para «{q}»</> : 'Escribe al menos 3 letras'}
+                </p>
               )}
 
               {eq.length > 0 && (
@@ -150,9 +155,13 @@ export default function Buscador({ suelo }: { suelo: number }) {
                 </div>
               )}
 
+              {!jugConsultada && total > 0 && (
+                <p className="px-3 pt-2.5 pb-2 text-[length:var(--t-micro)] text-chalk-600">Jugadores: escribe al menos 3 letras</p>
+              )}
+
               {jug.length > 0 && (
                 <div>
-                  <p className="px-3 pt-2.5 pb-1 text-[length:var(--t-micro)] font-semibold uppercase tracking-widest text-chalk-600">Jugadores ({nJug})</p>
+                  <p className="px-3 pt-2.5 pb-1 text-[length:var(--t-micro)] font-semibold uppercase tracking-widest text-chalk-600">Jugadores ({jugHayMas ? `más de ${jug.length}` : jug.length})</p>
                   {jug.map((j, i) => (
                     <ResultadoJugador key={j.codjugador} j={j} tokens={tokens} active={active === eq.length + clu.length + cam.length + i} onNavigate={cerrar} suelo={suelo} />
                   ))}
@@ -162,7 +171,7 @@ export default function Buscador({ suelo }: { suelo: number }) {
               {total > 0 && (
                 <Link href={`/buscar?q=${encodeURIComponent(q)}`} onClick={cerrar}
                   className="block px-3 py-2.5 text-center text-xs font-medium text-grass-400 hover:text-grass-300 border-t border-pitch-700 transition-colors">
-                  {total === 1 ? 'Ver el resultado' : `Ver los ${total} resultados`}
+                  {jugHayMas ? 'Ver todos los resultados' : total === 1 ? 'Ver el resultado' : `Ver los ${total} resultados`}
                 </Link>
               )}
             </div>
