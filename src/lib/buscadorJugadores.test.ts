@@ -2,18 +2,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Buscador de jugadores (17/12/2026): solo palabras de 3 letras o más, y sin recuento exacto (se pide una fila de más
 // para saber si hay página siguiente). Supabase de mentira: sin red. Nombres inventados.
-type Llamada = { tabla: string; selectOpts: unknown; ilikes: string[]; rango: [number, number] | null }
+type Llamada = { tabla: string; cols: string; selectOpts: unknown; ilikes: string[]; colsIlike: string[]; orden: Array<[string, unknown]>; rango: [number, number] | null }
 let llamadas: Llamada[] = []
 let filas: Array<Record<string, unknown>> = []
 
 vi.mock('@/lib/supabase', () => {
   const builder = (tabla: string) => {
-    const ll: Llamada = { tabla, selectOpts: undefined, ilikes: [], rango: null }
+    const ll: Llamada = { tabla, cols: '', selectOpts: undefined, ilikes: [], colsIlike: [], orden: [], rango: null }
     llamadas.push(ll)
     const b: any = {
-      select: (_cols: string, opts?: unknown) => { ll.selectOpts = opts; return b },
-      ilike: (_col: string, pat: string) => { ll.ilikes.push(pat); return b },
-      order: () => b,
+      select: (cols: string, opts?: unknown) => { ll.cols = cols; ll.selectOpts = opts; return b },
+      ilike: (col: string, pat: string) => { ll.colsIlike.push(col); ll.ilikes.push(pat); return b },
+      order: (col: string, opts?: unknown) => { ll.orden.push([col, opts]); return b },
       range: (a: number, z: number) => { ll.rango = [a, z]; return Promise.resolve({ data: filas.slice(a, z + 1), error: null }) },
     }
     return b
@@ -66,5 +66,20 @@ describe('buscador de jugadores', () => {
     const r = await buscarJugadores('Garcia', 20)
     expect(r.rows).toHaveLength(20)
     expect(r.hayMas).toBe(false)
+  })
+
+  it('lee de web_jugador_busqueda (18/12): mismas columnas, mismo filtro y mismo orden que leía de web_jugador', async () => {
+    const { buscarJugadores, TABLA_JUGADORES } = await import('./buscador')
+    expect(TABLA_JUGADORES).toBe('web_jugador_busqueda')
+    filas = Array.from({ length: 3 }, (_, i) => jugador(i))
+    await buscarJugadores('ale san', 8)
+    const ll = llamadas[0]
+    expect(ll.tabla).toBe('web_jugador_busqueda')
+    expect(ll.cols).toBe('codjugador, nombre, escudo_actual, posicion_pastilla, posicion_es_estimada, pj_total, equipo_actual_nombre, codtemporada_ultima')
+    expect(ll.colsIlike).toEqual(['nombre_busqueda', 'nombre_busqueda'])
+    expect(ll.ilikes).toEqual(['%ALE%', '%SAN%'])
+    expect(ll.orden).toEqual([['pj_total', { ascending: false, nullsFirst: false }], ['codjugador', undefined]])
+    expect(ll.selectOpts).toBeUndefined()
+    expect(ll.rango).toEqual([0, 8])
   })
 })

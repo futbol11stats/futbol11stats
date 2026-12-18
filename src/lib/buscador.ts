@@ -98,6 +98,12 @@ function rankPrefijo<T extends { nombre: string }>(rows: T[], q: string): T[] {
 // límite de 3 s la noche del 16-17/12. Las de 1-2 letras se ignoran si hay otra de 3 o más («J Garcia» busca «GARCIA»);
 // si no hay ninguna, no se consulta.
 export const MIN_LETRAS_JUGADOR = 3
+
+// Tabla del buscador (18/12/2026): web_jugador_busqueda, copia estrecha de web_jugador con solo las columnas de COLS_J y
+// nombre_busqueda (137 bytes por fila frente a 1.265). Mismo índice de trigramas; lo que costaba era leer las filas
+// anchas: «ALE» pasó de 1,2 s (3,9 s en frío) a 15 ms. La mantiene el pipeline (refrescar_web_jugador_busqueda tras
+// cada escritura en web_jugador) y la borra la exclusión RGPD igual que la ficha.
+export const TABLA_JUGADORES = 'web_jugador_busqueda'
 export function tokensJugador(q: string): string[] {
   return queryTokens(q).filter((t) => t.length >= MIN_LETRAS_JUGADOR)
 }
@@ -108,7 +114,7 @@ export function tokensJugador(q: string): string[] {
 export async function buscarJugadores(q: string, limit: number, offset = 0): Promise<{ rows: JugadorHit[]; hayMas: boolean; consultada: boolean }> {
   const toks = tokensJugador(q)
   if (toks.length === 0) return { rows: [], hayMas: false, consultada: false }
-  let query = supabase.from('web_jugador').select(COLS_J)
+  let query = supabase.from(TABLA_JUGADORES).select(COLS_J)
   for (const t of toks) query = query.ilike(COL_JUG, `%${t}%`)
   // Titular histórico sobre el tocayo de un partido: pj_total DESC. Desempate por código: con empates (muchos
   // jugadores con el mismo pj_total) el orden no es estable entre páginas y «ver más» repetía u omitía filas.
