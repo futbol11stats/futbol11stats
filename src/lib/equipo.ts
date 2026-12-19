@@ -292,7 +292,7 @@ export async function getEquipoActualInfo(codequipo: string | number | null | un
 
 // Columnas explícitas de los fetchers (cotejadas con el DDL de _equipos_export.py).
 export const COLS_EQUIPO =
-  'codequipo, nombre, escudo, club_root, rama, categoria_nivel, nombre_comp, codgrupo, grupo_nombre, ' +
+  'codequipo, nombre, escudo, club_root, codclub, rama, categoria_nivel, nombre_comp, codgrupo, grupo_nombre, ' +
   'codtemporada, activo, posicion_actual, elo_actual, elo_max, temporada_elo_max, elo_serie, ' +
   'posicion_juego_limpio, ta_total, tr_total, td_total, n_campeonatos, n_ascensos, n_descensos, n_playoffs, ' +
   'pj_total, gf_total, gc_total, temporadas'
@@ -303,6 +303,7 @@ export type EquipoFicha = {
   nombre: string
   escudo: string | null
   club_root: string | null
+  codclub: string | null   // club de la ficha /clubes/[slug] (la línea «Club:» de la cabecera)
   rama: string | null
   categoria_nivel: number | null
   nombre_comp: string | null

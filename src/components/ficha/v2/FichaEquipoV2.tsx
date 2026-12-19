@@ -24,7 +24,9 @@ import { partidoSlug } from '@/lib/partidoSlug'
 import { TarjetaAmarilla, TarjetaDoble, TarjetaRoja, FlechaEntra, FlechaSale, Promocion, Reloj, Balon, Guante, Tabla, Estrella } from '@/components/iconos'
 import { graphLd, breadcrumbLd, sportsTeamLd } from '@/lib/jsonld'
 import { SITE_URL } from '@/lib/seo'
-import { getCampoEquipo, campoMapsUrl, parseCampo } from '@/lib/club'
+import { getCampoEquipo, campoMapsUrl, parseCampo, getClub } from '@/lib/club'
+import { lineaClub, textoEquipos } from '@/lib/lineaClub'
+import { getTemporadaEnCurso } from '@/lib/temporadas'
 import { getCamposConFicha, campoSlug } from '@/lib/campo'
 import SuperficieCampo from '@/components/SuperficieCampo'
 import CalendarLink from '@/components/calendario/CalendarLink'
@@ -83,14 +85,17 @@ export default async function FichaEquipoV2({ cod, temporadaLabel }: { cod: stri
   const nombreComp = esSoloCopa ? null : (tempRow?.nombre_comp ?? e.nombre_comp ?? null)
   const grupoNombre = esSoloCopa ? null : (tempRow?.grupo_nombre ?? e.grupo_nombre ?? null)
 
-  const [serie, resultados, equipoInfo, grupoInfo, campoInfo, camposConFicha] = await Promise.all([
+  const [serie, resultados, equipoInfo, grupoInfo, campoInfo, camposConFicha, club, tempEnCurso] = await Promise.all([
     getSerieLiga(e.codequipo, codgrupoSel),
     getResultadosGrupo(e.codequipo, e.nombre, codgrupoSel),
     inactivo ? Promise.resolve({ copas: [], posicionActual: null }) : getEquipoActualInfo(e.codequipo),
     getGrupoInfo(codgrupoSel),
     getCampoEquipo(e.codequipo),   // campo (instalación dominante última temporada) + localidad, para el hero
     getCamposConFicha(),           // ¿el campo tiene ficha propia? -> enlace interno vs Maps
+    e.codclub ? getClub(String(e.codclub)) : Promise.resolve(null),   // null = sin club o sin ficha de club
+    getTemporadaEnCurso(),
   ])
+  const linClub = lineaClub(club, tempEnCurso)
   const { posicionActual } = equipoInfo   // `copas` (viva) ya no se usa: el hero muestra copasSel (temporada seleccionada)
   const grupoUrl = grupoHref(grupoInfo)
 
@@ -317,10 +322,19 @@ export default async function FichaEquipoV2({ cod, temporadaLabel }: { cod: stri
           : <div className="avatar" style={{ background: 'var(--pitch-700)', color: 'var(--ink-2)' }}>{(e.nombre || '').slice(0, 3).toUpperCase()}</div>}
         title={
           <div className="hero-name">
-            {/* club_root en el dato es un CÓDIGO interno ("C:00..."), no un nombre de club legible -> no se muestra. */}
+            {/* club_root es un CÓDIGO interno ("C:00..."), no se muestra; el club sale por codclub (línea «Club:» de abajo). */}
             {/* H1: el nombre del equipo es el encabezado principal de la página (uno solo). Tailwind preflight
                 resetea el h1 -> la clase .last controla el estilo, idéntico al div anterior. */}
             <h1 className="last">{nombreEquipo(e.nombre)}</h1>
+            {/* Club bajo el nombre, con el estilo de la línea del campo: nombre oficial completo y nº de equipos
+                activos del club en la temporada en curso. Sin club o sin ficha de club, no sale (lineaClub). */}
+            {linClub && (
+              <div>
+                <Link className="hero-campo" href={linClub.href}>
+                  <span>Club: {linClub.nombre} · {textoEquipos(linClub.nEquipos)}</span>
+                </Link>
+              </div>
+            )}
             {/* Campo bajo el nombre (contexto, discreto): chincheta + nombre del campo + superficie legible en
                 pequeño. Enlace INTERNO a nuestra ficha /campos/[slug] si el campo la tiene (más rico que Maps:
                 equipos, mapa, dirección y los dos enlaces); si no, cae a Maps (externo). Silencio si no hay campo. */}
