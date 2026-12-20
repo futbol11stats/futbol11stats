@@ -34,7 +34,7 @@ Este es un **proyecto independiente**, sin vinculación con ninguna federación,
 - **Clasificaciones y resultados** de todas las competiciones de aficionados y juveniles, con una «máquina del tiempo» para ver cómo iba la tabla en cualquier jornada de cualquier temporada — por grupo o en una vista global que reúne todos los grupos de una misma categoría.
 - **Fichas de jugador**, solo de mayores de edad, con su trayectoria en las competiciones de la RFFM —equipos, partidos, minutos, goles y tarjetas, temporada a temporada—, sus mejores actuaciones partido a partido, su ELO y su percentil dentro de la categoría, y los hitos y récords que va dejando (debuts, primeras veces, cifras redondas).
 - **Fichas de equipo** con la plantilla, los movimientos de cada temporada, el historial y el palmarés, el recorrido por rondas en copas y play-offs, y sus propios hitos y récords.
-- **Fichas de partido** que reconstruyen el acta arbitral: las alineaciones de los dos equipos —titulares, suplentes y entrenador—, los goles y las tarjetas con su minuto, las sustituciones, el MVP del encuentro por Puntos Fantasy, el movimiento de ELO de cada equipo tras el resultado, el pronóstico previo derivado del ELO, las rachas de ambos y las efemérides que dejó el partido.
+- **Fichas de partido** que reconstruyen el acta arbitral: las alineaciones de los dos equipos —titulares, suplentes y entrenador—, los goles y las tarjetas con su minuto, las sustituciones, el MVP del encuentro por Puntos Fantasy, el movimiento de ELO de cada equipo tras el resultado, el pronóstico previo, según el nivel (ELO) y los goles que marca y encaja cada equipo, las rachas de ambos y las efemérides que dejó el partido.
 - **Rankings** de goleadores, porteros, mejores por Puntos Fantasy y por media, mejor ELO, juego limpio y el once ideal de cada jornada y de cada temporada.
 - **Directorio de clubes**: cada club de Madrid con todos sus equipos, de la primera plantilla a las categorías de base.
 - **Directorio de campos**: las instalaciones donde se juega, con su ubicación, los equipos que las usan como sede y cómo llegar hasta ellas.
@@ -74,7 +74,7 @@ Son además los que dan **color** a buena parte de la web: los verdes, ámbares 
 
 ### Rating F11S
 
-Una **nota de 0 a 100** por temporada, todavía en fase de pruebas, que resume el rendimiento de un jugador y lo compara con **toda la pirámide aficionada madrileña a la vez** — de Tercera RFEF a Primera Autonómica — y no solo con los de su categoría. Un 80 significa que rindió mejor que el 80% de los jugadores de esa temporada en toda la rama.
+Una **nota de 0 a 100** por temporada, todavía en fase de pruebas, que resume el rendimiento de un jugador y lo compara con **toda la pirámide aficionada madrileña a la vez** — de Tercera RFEF a Segunda Aficionada — y no solo con los de su categoría. Un 80 significa que rindió mejor que el 80% de los jugadores valorados de esa temporada en toda la rama de aficionados.
 
 Dos límites que conviene conocer. Solo lo reciben los jugadores con **demarcación conocida**, porque el cálculo pondera según el puesto: si no sabemos dónde juega, no hay nota. Y el fútbol **juvenil queda fuera** de esta escala. Por eso muchas fichas no lo muestran.
 
