@@ -38,3 +38,42 @@ export async function fetchConGuarda(input: RequestInfo | URL, init?: RequestIni
     message: `Lectura sin paginar con ${MAX_FILAS} filas: PostgREST la habría cortado en silencio`,
   }), { status: 422, headers: { 'content-type': 'application/json' } })
 }
+
+// LECTURA POR LOTES de un `.in(col, ids)` largo (20/12/2026). Dos cortes que una sola petición con miles de códigos
+// se come: la URL (2.643 códigos = 26 KB -> 400 de la pasarela, tarjetas global de 2ª Aficionados T21) y las 1.000
+// filas de PostgREST (1.071 con ficha en 2ª Aficionados T22 -> F11S_CORTE_1000 de fetchConGuarda). Con lotes de
+// LOTE_IN códigos ninguna respuesta pasa de LOTE_IN filas ni de unos 3 KB de URL. Como mucho LOTES_A_LA_VEZ en vuelo.
+// `pedir(lote)` construye la consulta de cero para ese lote. Un lote que falla (error de supabase-js o excepción)
+// se deja en el log con la tabla, su posición y sus códigos, y sus filas NO llegan: quien lea el resultado trata
+// a esos códigos como si no hubiera fila (para las fichas: sin enlace ni pastilla). Los demás lotes llegan igual.
+export const LOTE_IN = 300
+export const LOTES_A_LA_VEZ = 5
+type RespuestaLote<T> = { data: T[] | null; error: unknown }
+export async function inPorLotes<T>(tabla: string, ids: string[],
+                                    pedir: (lote: string[]) => PromiseLike<RespuestaLote<T>>): Promise<T[]> {
+  const lotes: string[][] = []
+  for (let i = 0; i < ids.length; i += LOTE_IN) lotes.push(ids.slice(i, i + LOTE_IN))
+  const out: T[][] = new Array(lotes.length)
+  let siguiente = 0
+  const trabajador = async () => {
+    while (siguiente < lotes.length) {
+      const k = siguiente++
+      const lote = lotes[k]
+      let error: unknown = null
+      try {
+        const r = await pedir(lote)
+        if (r.error) error = r.error
+        else out[k] = (r.data || []) as T[]
+      } catch (e) {
+        error = e
+      }
+      if (error) {
+        console.error(`[supabase] ${tabla}: lote ${k + 1}/${lotes.length} (${lote.length} códigos: ${lote.join(',')}) falló; `
+          + 'esas filas no llegan', error)
+        out[k] = []
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(LOTES_A_LA_VEZ, lotes.length) }, trabajador))
+  return out.flat()
+}

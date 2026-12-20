@@ -4,6 +4,7 @@
 // (formatNombre) y se re-exporta aquí por comodidad.
 
 import { supabase } from '@/lib/supabase'
+import { inPorLotes } from '@/lib/paginar'
 import { formatNombre } from '@/lib/supabase'
 import { codToSlug, TEMP_COD_BASE } from '@/lib/temporadaSlug'
 import { getTemporadaEnCurso } from '@/lib/temporadas'
@@ -56,8 +57,10 @@ export function codFromSlug(slug: string): string {
 export async function fichasExistentes(codjugadores: (string | number | null | undefined)[]): Promise<Set<string>> {
   const ids = Array.from(new Set(codjugadores.filter(Boolean).map(String)))
   if (ids.length === 0) return new Set()
-  const { data } = await supabase.from('web_jugador').select('codjugador').in('codjugador', ids)
-  return new Set((data || []).map((r) => String(r.codjugador)))
+  // Por lotes (lib/paginar.ts): un lote que falla deja a sus jugadores sin enlace, nunca enlaza a quien no se ha visto.
+  const data = await inPorLotes<{ codjugador: unknown }>('web_jugador', ids,
+    (lote) => supabase.from('web_jugador').select('codjugador').in('codjugador', lote))
+  return new Set(data.map((r) => String(r.codjugador)))
 }
 
 // ENLAZADO POR EXISTENCIA + POSICIÓN (ambas ramas): de un conjunto de codjugadores, devuelve un Map
@@ -68,9 +71,11 @@ export type FichaInfo = { pos: string | null; estimada: boolean }
 export async function fichasInfo(codjugadores: (string | number | null | undefined)[]): Promise<Map<string, FichaInfo>> {
   const ids = Array.from(new Set(codjugadores.filter(Boolean).map(String)))
   if (ids.length === 0) return new Map()
-  const { data } = await supabase.from('web_jugador')
-    .select('codjugador, posicion_pastilla, posicion_es_estimada').in('codjugador', ids)
-  return new Map((data || []).map((r: any) => [String(r.codjugador), { pos: r.posicion_pastilla ?? null, estimada: !!r.posicion_es_estimada }]))
+  // Por lotes (lib/paginar.ts, 20/12/2026): de una vez, la tarjetas global de 2ª Aficionados pedía 2.643 códigos
+  // (400 por la URL) o devolvía 1.071 filas (corte de 1.000) y la página salía sin pastillas ni enlaces.
+  const data = await inPorLotes<any>('web_jugador', ids,
+    (lote) => supabase.from('web_jugador').select('codjugador, posicion_pastilla, posicion_es_estimada').in('codjugador', lote))
+  return new Map(data.map((r: any) => [String(r.codjugador), { pos: r.posicion_pastilla ?? null, estimada: !!r.posicion_es_estimada }]))
 }
 
 // Columnas explícitas de los 4 fetchers de la ficha (evita SELECT *; cotejadas con el DDL del pipeline).
