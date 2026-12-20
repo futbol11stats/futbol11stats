@@ -19,3 +19,7 @@ export function lineaClub(club: ClubParaLinea | null, temporadaEnCurso: number):
 }
 
 export const textoEquipos = (n: number) => `${n} equipo${n === 1 ? '' : 's'}`
+
+// Texto de la línea. Con N = 0 (club sin equipos activos esta temporada: retirados, de temporadas pasadas) solo
+// «Club: X», sin «· 0 equipos».
+export const textoLineaClub = (l: LineaClub) => (l.nEquipos > 0 ? `Club: ${l.nombre} · ${textoEquipos(l.nEquipos)}` : `Club: ${l.nombre}`)

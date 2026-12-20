@@ -25,7 +25,7 @@ import { TarjetaAmarilla, TarjetaDoble, TarjetaRoja, FlechaEntra, FlechaSale, Pr
 import { graphLd, breadcrumbLd, sportsTeamLd } from '@/lib/jsonld'
 import { SITE_URL } from '@/lib/seo'
 import { getCampoEquipo, campoMapsUrl, parseCampo, getClub } from '@/lib/club'
-import { lineaClub, textoEquipos } from '@/lib/lineaClub'
+import { lineaClub, textoLineaClub } from '@/lib/lineaClub'
 import { getTemporadaEnCurso } from '@/lib/temporadas'
 import { getCamposConFicha, campoSlug } from '@/lib/campo'
 import SuperficieCampo from '@/components/SuperficieCampo'
@@ -327,11 +327,11 @@ export default async function FichaEquipoV2({ cod, temporadaLabel }: { cod: stri
                 resetea el h1 -> la clase .last controla el estilo, idéntico al div anterior. */}
             <h1 className="last">{nombreEquipo(e.nombre)}</h1>
             {/* Club bajo el nombre, con el estilo de la línea del campo: nombre oficial completo y nº de equipos
-                activos del club en la temporada en curso. Sin club o sin ficha de club, no sale (lineaClub). */}
+                activos del club en la temporada en curso (sin «· N equipos» si N = 0). Sin club o sin ficha de club, no sale (lineaClub). */}
             {linClub && (
               <div>
                 <Link className="hero-campo" href={linClub.href}>
-                  <span>Club: {linClub.nombre} · {textoEquipos(linClub.nEquipos)}</span>
+                  <span>{textoLineaClub(linClub)}</span>
                 </Link>
               </div>
             )}
