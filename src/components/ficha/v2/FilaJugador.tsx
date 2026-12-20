@@ -9,6 +9,7 @@ export type FilaJugadorProps = {
   codjugador?: string | null
   nombre: string
   pos?: string | null
+  posEstimada?: boolean
   escudo?: string | null
   nombreEquipo?: string | null
   datos?: ReactNode
@@ -19,7 +20,7 @@ export type FilaJugadorProps = {
   fichas?: { has(k: string): boolean } | null
 }
 
-export default function FilaJugador({ rank, rankColor, codjugador, nombre, pos, escudo, nombreEquipo, datos, pre, valor, valorColor, valorTinta, fichas }: FilaJugadorProps) {
+export default function FilaJugador({ rank, rankColor, codjugador, nombre, pos, posEstimada, escudo, nombreEquipo, datos, pre, valor, valorColor, valorTinta, fichas }: FilaJugadorProps) {
   return (
     <PlayerRow
       rank={rank}
@@ -27,6 +28,7 @@ export default function FilaJugador({ rank, rankColor, codjugador, nombre, pos, 
       cod={codjugador}
       nombre={nombre}
       pos={pos}
+      posEstimada={posEstimada}
       escudo={escudo}
       equipo={nombreEquipo}
       meta={datos ? <span className="pl-stats">{datos}</span> : undefined}

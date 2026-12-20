@@ -22,7 +22,7 @@ export const COLS_TOP_JUGADORES = `${COLS_TOP_JUGADORES_BASE}, tope_club`
 
 // web_alertas_tarjetas (sancionados): NO se usan estado/amarillas_ciclo/amarillas_simples -> fuera.
 export const COLS_ALERTAS =
-  'codgrupo, codjugador, nombre, codequipo, nombre_equipo, escudo, posicion, dobles_amarillas, rojas_directas, ciclos_completados, ciclo_umbral'
+  'codgrupo, codjugador, nombre, codequipo, nombre_equipo, escudo, posicion, posicion_es_estimada, dobles_amarillas, rojas_directas, ciclos_completados, ciclo_umbral'
 
 // web_juego_limpio (equipos + banquillos técnicos)
 export const COLS_JUEGO_LIMPIO =

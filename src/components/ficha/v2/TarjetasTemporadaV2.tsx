@@ -57,7 +57,7 @@ export default function TarjetasTemporadaV2({ equipos = [], jugadores = [], fich
     b.dobles_amarillas - a.dobles_amarillas).slice(0, 10)
   const umbral = jg[0]?.ciclo_umbral ?? 5
   const sancItems: RankItem[] = jg.map((j, i) => ({
-    rank: i + 1, codjugador: j.codjugador, nombre: j.nombre, pos: j.posicion, escudo: j.escudo, nombreEquipo: j.nombre_equipo,
+    rank: i + 1, codjugador: j.codjugador, nombre: j.nombre, pos: j.posicion, posEstimada: !!j.posicion_es_estimada, escudo: j.escudo, nombreEquipo: j.nombre_equipo,
     valor: j.ciclos_completados + j.dobles_amarillas + j.rojas_directas,
     valorColor: (j.dobles_amarillas || j.rojas_directas) ? TARJETA_R : TARJETA_Y,
     valorTinta: (j.dobles_amarillas || j.rojas_directas) ? TINTA_SOBRE_R : undefined, extra: datosSancionado(j, umbral),

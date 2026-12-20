@@ -10,6 +10,7 @@ export type RankItem = {
   codjugador?: string | null        // presente -> fila de JUGADOR (avatar de iniciales + escudo en la línea extra)
   nombre: string
   pos?: string | null
+  posEstimada?: boolean            // asterisco de posición estimada (como en las fichas)
   escudo?: string | null
   codequipo?: string | null
   nombreEquipo?: string | null
@@ -34,7 +35,7 @@ export default function RankingComp({ items, fichas, barColor }: {
       <div className={items.some((r) => r.pre != null) ? 'rk-pre' : undefined}>
         {items.map((r, i) => (
           <FilaJugador key={i} rank={r.rank} rankColor={r.rankColor} codjugador={r.codjugador} nombre={r.nombre}
-            pos={r.pos} escudo={r.escudo} nombreEquipo={r.nombreEquipo} datos={r.extra} pre={r.pre} valor={r.valor} valorColor={r.valorColor} valorTinta={r.valorTinta} fichas={fichas} />
+            pos={r.pos} posEstimada={r.posEstimada} escudo={r.escudo} nombreEquipo={r.nombreEquipo} datos={r.extra} pre={r.pre} valor={r.valor} valorColor={r.valorColor} valorTinta={r.valorTinta} fichas={fichas} />
         ))}
       </div>
     )

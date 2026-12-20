@@ -761,7 +761,8 @@ export async function getJuegoLimpioV2(codgrupos: string[], codtemporada: number
 }
 export async function getAlertasV2(codgrupos: string[], codtemporada: number) {
   if (!codgrupos.length) return [] as any[]
-  const cols = 'codjugador, nombre, posicion, codequipo, nombre_equipo, escudo, amarillas_ciclo, amarillas_simples, dobles_amarillas, rojas_directas, ciclos_completados, ciclo_umbral'
+  // posicion_es_estimada (20/12/2026): la posición es la de la ficha y lleva su asterisco si es la estimada por el dorsal.
+  const cols = 'codjugador, nombre, posicion, posicion_es_estimada, codequipo, nombre_equipo, escudo, amarillas_ciclo, amarillas_simples, dobles_amarillas, rojas_directas, ciclos_completados, ciclo_umbral'
   return cacheComp(async () => {
     // Foto final de sancionados: la lista se pinta ENTERA (no hay top), así que se pide todo, paginado por id
     // (425 filas en 2ª Aficionados T22 a la J6 y crece con la temporada).
