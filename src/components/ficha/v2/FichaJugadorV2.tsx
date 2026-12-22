@@ -32,7 +32,7 @@ import Echo from '@/components/ficha/v2/Echo'
 import Jornadas from '@/components/ficha/v2/Jornadas'
 import PorComp from '@/components/ficha/v2/PorComp'
 import { terceraCifraTemporada } from '@/lib/cifraTemporada'
-import { totalesCarrera, tituloSinDatoEnc } from '@/lib/totalesCarrera'
+import { totalesCarrera } from '@/lib/totalesCarrera'
 import {
   Balon, Reloj, Camiseta, CamisetaHueca, TarjetaAmarilla, TarjetaDoble, TarjetaRoja, Guante,
   Estrella, Calendario,
@@ -397,15 +397,11 @@ export default async function FichaJugadorV2({ cod, temporadaLabel }: { cod: str
   // Totales de carrera que no caben en la parrilla principal (participación/eventos): recuento de temporadas
   // y, para porteros, goles encajados y GC por partido. Van en una segunda parrilla con tantas columnas como
   // fichas, así siempre queda una fila completa. Ver ficha actual (Totales de [slug]/page.tsx).
-  // GC/partido = encajados / PJ de todas las competiciones. Encajados: solo etapas con dato; si alguna no lo
-  // tiene, «*» con el nº de partidos sin dato en el title.
+  // Encajados y GC/partido: solo las etapas con dato de encajados (una etapa nula = jugó de campo; no falta nada).
   const gc = tot.gcPorPartido != null ? med1(tot.gcPorPartido) : '—'
-  const encV: ReactNode = tot.pjSinDatoEnc > 0
-    ? <span title={tituloSinDatoEnc(tot.pjSinDatoEnc)}>{fmtNum(tot.golesEncajados)}*</span>
-    : fmtNum(tot.golesEncajados)
-  const extras: Array<[ReactNode, ReactNode, string]> = []
+  const extras: Array<[ReactNode, string, string]> = []
   if (portero) {
-    extras.push([<span style={{ color: 'var(--e0)', display: 'flex' }} key="i"><Balon size={13} /></span>, encV, 'Goles enc.'])   // balón rojo de goles en contra, como en las tarjetas de temporada
+    extras.push([<span style={{ color: 'var(--e0)', display: 'flex' }} key="i"><Balon size={13} /></span>, fmtNum(tot.golesEncajados), 'Goles enc.'])   // balón rojo de goles en contra, como en las tarjetas de temporada
     extras.push([<Guante size={13} key="i" />, gc, 'GC/partido'])
   }
   extras.push([<Calendario size={13} key="i" />, fmtNum(tot.temporadas), 'Temporadas'])

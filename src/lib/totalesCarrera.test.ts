@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { totalesCarrera, tituloSinDatoEnc, descripcionJugador } from './totalesCarrera'
+import { totalesCarrera, descripcionJugador } from './totalesCarrera'
 import { fmtNum } from './formato'
 
 const E = (codtemporada: string, pj: number, minutos: number, titular: number, suplente: number, goles: number,
@@ -17,21 +17,21 @@ const C152677 = [
 describe('totalesCarrera', () => {
   it('152677: suma liga + copa, cuadra con las tarjetas de Temporadas', () => {
     const t = totalesCarrera(C152677)
-    expect(t).toMatchObject({ pj: 144, minutos: 12552, titular: 141, suplente: 3, goles: 0, porteriasCero: 47, golesEncajados: 175, pjSinDatoEnc: 0, temporadas: 6 })
+    expect(t).toMatchObject({ pj: 144, minutos: 12552, titular: 141, suplente: 3, goles: 0, porteriasCero: 47, golesEncajados: 175, temporadas: 6 })
     expect(t.gcPorPartido).toBeCloseTo(175 / 144)
   })
 
-  it('102492: una etapa sin dato de encajados -> se suma solo lo que tiene dato y se cuentan sus PJ para el «*»', () => {
-    // Totales del control a 22/12: 125 PJ, 110 encajados en las etapas con dato, 1 PJ (final de copa) sin dato.
+  it('102492: la etapa con encajados nulo (jugó de campo) cuenta en PJ, no en encajados ni en GC/partido', () => {
+    // Control a 22/12: 125 PJ; la final de copa de T17 (1 PJ, 11 min) la jugó de campo -> encajados nulo.
+    // Encajados 110 en las etapas de portería (124 PJ) -> GC/partido 110 / 124, no 110 / 125.
     const t = totalesCarrera([
       E('22', 10, 838, 10, 0, 0, 4, 6), E('21', 10, 900, 10, 0, 0, 2, 13), E('20', 2, 180, 2, 0, 0, 0, 4) /* copa */,
       E('20', 27, 2430, 27, 0, 0, 12, 25), E('19', 19, 1704, 19, 0, 0, 7, 18), E('18', 1, 90, 1, 0, 0, 0, 1) /* copa */,
       E('18', 27, 2430, 27, 0, 0, 14, 17), E('17', 1, 11, 0, 1, 0, null, null) /* copa */, E('17', 28, 2520, 28, 0, 0, 11, 26),
     ])
-    expect(t).toMatchObject({ pj: 125, minutos: 11103, titular: 124, suplente: 1, porteriasCero: 50, golesEncajados: 110, pjSinDatoEnc: 1, temporadas: 6 })
-    expect(t.gcPorPartido).toBeCloseTo(110 / 125)
-    expect(tituloSinDatoEnc(t.pjSinDatoEnc)).toBe('sin dato de encajados en 1 partido')
-    expect(tituloSinDatoEnc(3)).toBe('sin dato de encajados en 3 partidos')
+    expect(t).toMatchObject({ pj: 125, minutos: 11103, titular: 124, suplente: 1, porteriasCero: 50, golesEncajados: 110, temporadas: 6 })
+    expect(t).not.toHaveProperty('pjSinDatoEnc')
+    expect(t.gcPorPartido).toBeCloseTo(110 / 124)
   })
 
   it('jugador de campo: goles de todas las competiciones; sin ningún dato de encajados -> null', () => {

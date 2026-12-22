@@ -2,9 +2,9 @@
 // (web_jugador_carrera), no los agregados de web_jugador, que el pipeline calcula solo con liga (su regla D2).
 // Así cuadran por construcción con las tarjetas de «Temporadas» y con la trayectoria (Fernando, 22/12). PURA.
 // - Temporadas: temporadas distintas con algún partido jugado (una etapa de 0 PJ, solo convocado, no cuenta).
-// - Goles encajados: solo las etapas con dato. `pjSinDatoEnc` = PJ de las etapas sin dato; si es > 0, la cifra
-//   lleva «*» (la pinta el componente con el title de `tituloSinDatoEnc`).
-// - GC/partido = goles encajados / PJ de todas las competiciones (null sin PJ o sin ningún dato de encajados).
+// - Goles encajados: suma de las etapas con dato. Una etapa con goles_encajados nulo NO es un dato que falte: es
+//   una etapa en la que el portero jugó solo de campo (medido en el pipeline: 169 etapas, ningún error).
+// - GC/partido = goles encajados / PJ de esas mismas etapas con dato (null si no hay ninguna con PJ).
 // Las tarjetas NO salen de aquí: siguen viniendo de web_jugador_partidos (getTarjetasTotales).
 export type EtapaTotales = {
   codtemporada: string | number; pj: number | null; minutos: number | null; titular: number | null
@@ -12,7 +12,7 @@ export type EtapaTotales = {
 }
 export type TotalesCarrera = {
   pj: number; minutos: number; titular: number; suplente: number; goles: number; porteriasCero: number
-  golesEncajados: number | null; pjSinDatoEnc: number; gcPorPartido: number | null; temporadas: number
+  golesEncajados: number | null; gcPorPartido: number | null; temporadas: number
 }
 
 export function totalesCarrera(etapas: EtapaTotales[]): TotalesCarrera {
@@ -20,17 +20,15 @@ export function totalesCarrera(etapas: EtapaTotales[]): TotalesCarrera {
   const conDato = etapas.filter((e) => e.goles_encajados != null)
   const pj = s((e) => e.pj)
   const golesEncajados = conDato.length ? conDato.reduce((a, e) => a + (e.goles_encajados ?? 0), 0) : null
+  const pjConDato = conDato.reduce((a, e) => a + (e.pj ?? 0), 0)
   return {
     pj, minutos: s((e) => e.minutos), titular: s((e) => e.titular), suplente: s((e) => e.suplente),
     goles: s((e) => e.goles), porteriasCero: s((e) => e.porterias_cero),
     golesEncajados,
-    pjSinDatoEnc: etapas.filter((e) => e.goles_encajados == null).reduce((a, e) => a + (e.pj ?? 0), 0),
-    gcPorPartido: golesEncajados != null && pj > 0 ? golesEncajados / pj : null,
+    gcPorPartido: golesEncajados != null && pjConDato > 0 ? golesEncajados / pjConDato : null,
     temporadas: new Set(etapas.filter((e) => (e.pj ?? 0) > 0).map((e) => String(e.codtemporada))).size,
   }
 }
-
-export const tituloSinDatoEnc = (n: number) => `sin dato de encajados en ${n} partido${n === 1 ? '' : 's'}`
 
 // Descripción para buscadores de la ficha (generateMetadata), con los totales de todas las competiciones.
 export const descripcionJugador = (nombre: string, equipo: string, cat: string, t: Pick<TotalesCarrera, 'pj' | 'goles'>, fmt: (n: number) => string) =>
