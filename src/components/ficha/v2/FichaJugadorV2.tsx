@@ -31,6 +31,7 @@ import { calcPrime } from '@/lib/prime'
 import Echo from '@/components/ficha/v2/Echo'
 import Jornadas from '@/components/ficha/v2/Jornadas'
 import PorComp from '@/components/ficha/v2/PorComp'
+import { terceraCifraTemporada } from '@/lib/cifraTemporada'
 import {
   Balon, Reloj, Camiseta, CamisetaHueca, TarjetaAmarilla, TarjetaDoble, TarjetaRoja, Guante,
   Estrella, Calendario,
@@ -709,6 +710,7 @@ export default async function FichaJugadorV2({ cod, temporadaLabel }: { cod: str
                 const compartida = (cuentaTemp.get(c.codtemporada) ?? 0) > 1
                 const conv = rotuloConvocado(c)   // etapa de 0 PJ: sin media (aunque el pipeline publique 0), rótulo de convocatoria
                 const mediaC = conv ? null : c.media_fantasy
+                const cifra3 = terceraCifraTemporada(c, portero)   // portero: goles encajados (como Totales); campo: goles
                 return (
                   <div className="season" key={`${c.codtemporada}-${c.codequipo}-${i}`}>
                     <div className="accent" style={{ background: cMed(mediaC) || 'var(--line)' }} />
@@ -728,7 +730,13 @@ export default async function FichaJugadorV2({ cod, temporadaLabel }: { cod: str
                       <div><div className="d-v" style={{ color: cElo(c.elo_final) }}>{c.elo_final != null ? fmtNum(Math.round(c.elo_final)) : '—'}</div><div className="d-k">ELO</div></div>
                     </div>
                     <div className="s-stats">
-                      <div><b>{fmtNum(c.pj)}</b>PJ</div><div><b>{fmtNum(c.minutos)}</b>MIN</div><div><b>{fmtNum(c.goles)}</b>GOLES</div>
+                      <div><b>{fmtNum(c.pj)}</b>PJ</div><div><b>{fmtNum(c.minutos)}</b>MIN</div>
+                      <div>
+                        <b style={cifra3.enContra ? { display: 'flex', alignItems: 'center', gap: 3 } : undefined}>
+                          {cifra3.enContra && <span style={{ color: 'var(--e0)', display: 'inline-flex' }}><Balon size={12} /></span>}
+                          {fmtNum(cifra3.valor)}
+                        </b>{cifra3.etiqueta}
+                      </div>
                     </div>
                     {conv && <div className="s-conv">{conv}</div>}
                   </div>
