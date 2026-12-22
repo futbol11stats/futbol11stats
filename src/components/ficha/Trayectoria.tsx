@@ -98,7 +98,7 @@ function PartidoFila({ p, portero }: { p: any; portero: boolean }) {
       <td className="text-center text-chalk-500" title={p.titular ? 'Titular' : 'Suplente'}>{p.titular ? 'T' : 'S'}</td>
       {/* MIN (columna madre también en móvil) */}
       <td className="text-center text-chalk-600 tabular-nums">{min}′</td>
-      {/* G (campo) / P0 (portero: guante si portería a cero; sin dato de encajados, sin guante) */}
+      {/* G (campo) / P0 (portero: guante si portería a cero; encajados nulo = jugó de campo, sin guante) */}
       {portero ? (
         <td className="text-center">{guantePartido(p.goles_encajados) ? <Guante className="inline w-3.5 h-3.5" style={{ color: '#38bdf8' }} strokeWidth={2.25} /> : null}</td>
       ) : (
@@ -108,7 +108,7 @@ function PartidoFila({ p, portero }: { p: any; portero: boolean }) {
             : <span className="text-chalk-700">0</span>}
         </td>
       )}
-      {/* GC (solo portero). Sin dato de encajados: «—», no 0 */}
+      {/* GC (solo portero). Encajados nulo = jugó de campo: «—», no 0 */}
       {portero && <td className="text-center tabular-nums">{p.goles_encajados == null ? <span className="text-chalk-700">—</span> : gc > 0 ? <span className="text-chalk-400">{gc}</span> : <span className="text-chalk-700">0</span>}</td>}
       {/* TA -> amarillas simples (las dobles van en su propia columna 2A) */}
       <td className="text-center tabular-nums">

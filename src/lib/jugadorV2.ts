@@ -18,6 +18,7 @@ import { derivarRol, escalon, cortesValidos, CORTES_FIJOS, type RolPartido } fro
 import { claveFecha } from '@/lib/fechaOrden'
 import { tramoDeGrupo, bloqueDeGrupo, clasificarAusencia, esCopaGrupo, type ActaCrono } from '@/lib/tramoEtapa'
 import { cronoAsc, aPartidoCrono } from '@/lib/forma'
+import type { PartidoPorteria } from '@/lib/porteria'
 // Re-export: la lógica pura de forma vive en lib/forma.ts (testeable sin cliente de BD), pero se sigue
 // importando desde aquí en toda la ficha.
 export { ventanasForma, ultimosDePartidos, ordenCronologico, ordenCronologicoInverso, cronoAsc, cronoDesc,
@@ -206,6 +207,23 @@ export async function getTarjetasTotales(cod: string): Promise<{ amarillas: numb
     }
     return { amarillas, dobles, rojas }
   }, ['getTarjetasTotales', V_PUNTOS, 'v1', hashCols(cols), cod], cod)   // clave derivada del select (cols izado); 'v1' = versión de lógica.
+}
+
+// Partidos del jugador para la regla de portero (lib/porteria): todas las competiciones. Paginado de 1.000 en 1.000
+// (tope de filas de la API) para no quedarse corto en carreras largas con muchas convocatorias.
+export async function getPartidosPorteria(cod: string): Promise<PartidoPorteria[]> {
+  const cols = 'codtemporada, codgrupo, codequipo, jugado, goles_encajados'
+  return cacheJugador(async () => {
+    const out: PartidoPorteria[] = []
+    for (let desde = 0; ; desde += 1000) {
+      const { data, error } = await supabase.from('web_jugador_partidos')
+        .select(cols).eq('codjugador', cod).order('codacta').range(desde, desde + 999)
+      if (error) throw error   // no cachear [] por un error transitorio: la regla caería al respaldo sin avisar
+      out.push(...((data || []) as PartidoPorteria[]))
+      if (!data || data.length < 1000) break
+    }
+    return out
+  }, ['getPartidosPorteria', V_PUNTOS, 'v1', hashCols(cols), cod], cod)
 }
 
 // Cortes de percentil (métrica/categoría/temporada). Devuelve la 4-tupla o null si no hay fila.

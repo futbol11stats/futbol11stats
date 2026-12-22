@@ -6,7 +6,7 @@ describe('terceraCifraTemporada', () => {
     expect(terceraCifraTemporada({ goles: 0, goles_encajados: 37 }, true)).toEqual({ valor: 37, etiqueta: 'GOLES ENC.', enContra: true })
   })
 
-  it('portero sin dato de encajados: null (se pinta «—», no 0)', () => {
+  it('portero que jugó de campo en esa etapa (encajados nulo): null (se pinta «—», no 0)', () => {
     expect(terceraCifraTemporada({ goles: 0, goles_encajados: null }, true)).toEqual({ valor: null, etiqueta: 'GOLES ENC.', enContra: true })
   })
 
@@ -20,7 +20,7 @@ describe('guantePartido', () => {
     expect(guantePartido(0)).toBe(true)
   })
 
-  it('portero sin dato de encajados: sin guante (falta de dato no es un 0)', () => {
+  it('partido que jugó de campo (encajados nulo): sin guante (no es un 0)', () => {
     expect(guantePartido(null)).toBe(false)
     expect(guantePartido(undefined)).toBe(false)
   })

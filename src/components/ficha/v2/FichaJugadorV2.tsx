@@ -33,6 +33,7 @@ import Jornadas from '@/components/ficha/v2/Jornadas'
 import PorComp from '@/components/ficha/v2/PorComp'
 import { terceraCifraTemporada } from '@/lib/cifraTemporada'
 import { totalesCarrera } from '@/lib/totalesCarrera'
+import { porteria, notaPartidosPortero } from '@/lib/porteria'
 import {
   Balon, Reloj, Camiseta, CamisetaHueca, TarjetaAmarilla, TarjetaDoble, TarjetaRoja, Guante,
   Estrella, Calendario,
@@ -59,7 +60,7 @@ import { getSueloVivo, getTemporadaEnCurso } from '@/lib/temporadas'
 import {
   getJugadorV2, getCarreraV2, getAlertaActual, getAmbitoTemporada, getCortesElo, labelToCod,
   getPartidosTemporada, ventanasForma, racha5DePartidos, splitCasaFuera, balanceEquipo,
-  getActuacionesV2, getHitosV2, alertaHumana, getTarjetasTotales, getSancionPendiente,
+  getActuacionesV2, getHitosV2, alertaHumana, getTarjetasTotales, getSancionPendiente, getPartidosPorteria,
   type CarreraRow,
 } from '@/lib/jugadorV2'
 import { fmtNum } from '@/lib/formato'
@@ -70,7 +71,7 @@ function esc(v: number, c: readonly [number, number, number, number]) { if (v < 
 const med1 = (v: number) => v.toFixed(1).replace('.', ',')
 
 export default async function FichaJugadorV2({ cod, temporadaLabel }: { cod: string; temporadaLabel: string | null }) {
-  const [j, carrera, suelo, tempEnCurso] = await Promise.all([getJugadorV2(cod), getCarreraV2(cod), getSueloVivo(), getTemporadaEnCurso()])
+  const [j, carrera, suelo, tempEnCurso, partidosPorteria] = await Promise.all([getJugadorV2(cod), getCarreraV2(cod), getSueloVivo(), getTemporadaEnCurso(), getPartidosPorteria(cod)])
   if (!j) notFound()
 
   const rawNombre = j.nombre || ''
@@ -80,7 +81,11 @@ export default async function FichaJugadorV2({ cod, temporadaLabel }: { cod: str
   // El avatar del héroe es ya el componente compartido PlayerAvatar (misma pastilla que el XI): gradiente +
   // aro por demarcación + iniciales. Ver más abajo en el render.
   const slug = jugadorSlug(j.codjugador, j.nombre)
-  const portero = !!j.es_portero
+  // ¿Portero? Mayoría de partidos jugados de portero (goles_encajados no nulo), todas las competiciones, sobre
+  // toda la carrera; cada tarjeta de temporada lo decide sobre su temporada. Ver lib/porteria (respaldo:
+  // web_jugador.es_portero si no hay filas de partidos).
+  const por = porteria(partidosPorteria, !!j.es_portero)
+  const portero = por.portero
   const inactivo = Number(j.codtemporada_ultima) < suelo
 
   const temporadas = Array.from(new Set(carrera.map((c) => c.codtemporada)))
@@ -374,10 +379,9 @@ export default async function FichaJugadorV2({ cod, temporadaLabel }: { cod: str
   // Fila de ranking con el mismo tratamiento que el ELO: icono del sitio + nº + barra de percentil.
   const badge11 = <Badge11 />
 
-  // 3ª casilla: goles (jugador de campo) o porterías a cero (portero). El criterio es es_portero de
-  // web_jugador (posición federativa / mayoría de apariciones como portero, lo calcula el pipeline), NO
-  // la mera existencia de goles_encajados: un jugador de campo que actuó de portero de emergencia una vez
-  // tiene ese dato y NO debe pasar por portero.
+  // 3ª casilla: goles (jugador de campo) o porterías a cero (portero). Portero = mayoría de partidos jugados de
+  // portero (lib/porteria), NO la mera existencia de goles_encajados: un jugador de campo que actuó de portero de
+  // emergencia alguna vez tiene ese dato y NO pasa por portero (lleva la nota «N partidos de portero»).
   const golesTile: [ReactNode, string, string] = portero
     ? [<Guante size={13} key="i" />, fmtNum(tot.porteriasCero), 'P. a cero']
     : [<Balon size={13} key="i" />, fmtNum(tot.goles), 'Goles']
@@ -397,11 +401,14 @@ export default async function FichaJugadorV2({ cod, temporadaLabel }: { cod: str
   // Totales de carrera que no caben en la parrilla principal (participación/eventos): recuento de temporadas
   // y, para porteros, goles encajados y GC por partido. Van en una segunda parrilla con tantas columnas como
   // fichas, así siempre queda una fila completa. Ver ficha actual (Totales de [slug]/page.tsx).
-  // Encajados y GC/partido: solo las etapas con dato de encajados (una etapa nula = jugó de campo; no falta nada).
-  const gc = tot.gcPorPartido != null ? med1(tot.gcPorPartido) : '—'
+  // Encajados y GC/partido: solo de sus partidos de portero (web_jugador_partidos). Sin filas de partidos (respaldo),
+  // las etapas de carrera con encajados (una etapa nula = jugó de campo).
+  const encT = por.pj > 0 ? por.encajados : tot.golesEncajados
+  const gcT = por.pj > 0 ? por.gcPorPartido : tot.gcPorPartido
+  const gc = gcT != null ? med1(gcT) : '—'
   const extras: Array<[ReactNode, string, string]> = []
   if (portero) {
-    extras.push([<span style={{ color: 'var(--e0)', display: 'flex' }} key="i"><Balon size={13} /></span>, fmtNum(tot.golesEncajados), 'Goles enc.'])   // balón rojo de goles en contra, como en las tarjetas de temporada
+    extras.push([<span style={{ color: 'var(--e0)', display: 'flex' }} key="i"><Balon size={13} /></span>, fmtNum(encT), 'Goles enc.'])   // balón rojo de goles en contra, como en las tarjetas de temporada
     extras.push([<Guante size={13} key="i" />, gc, 'GC/partido'])
   }
   extras.push([<Calendario size={13} key="i" />, fmtNum(tot.temporadas), 'Temporadas'])
@@ -584,6 +591,8 @@ export default async function FichaJugadorV2({ cod, temporadaLabel }: { cod: str
                 ))}
               </div>
             )}
+            {/* De campo con algún partido de portero: se anota cuántos. */}
+            {!portero && por.pjPortero > 0 && <p className="tot-badge">{notaPartidosPortero(por.pjPortero)}</p>}
             {/* #4 Cobertura de la trayectoria: completa (todo su historial) o desde 2021-22 (inicio del dato). */}
             {j.trayectoria_completa != null && (
               j.trayectoria_completa
@@ -710,7 +719,11 @@ export default async function FichaJugadorV2({ cod, temporadaLabel }: { cod: str
                 const compartida = (cuentaTemp.get(c.codtemporada) ?? 0) > 1
                 const conv = rotuloConvocado(c)   // etapa de 0 PJ: sin media (aunque el pipeline publique 0), rótulo de convocatoria
                 const mediaC = conv ? null : c.media_fantasy
-                const cifra3 = terceraCifraTemporada(c, portero)   // portero: goles encajados (como Totales); campo: goles
+                // Portero de ESA temporada (mayoría de sus partidos de esa temporada): goles encajados; si no, goles y,
+                // si en esta etapa tuvo alguno de portero, la nota «N partidos de portero».
+                const porteroT = por.porteroTemporada(c.codtemporada)
+                const cifra3 = terceraCifraTemporada(c, porteroT)
+                const nPorEtapa = porteroT ? 0 : por.pjPorteroEtapa(c.codtemporada, c.codgrupo, c.codequipo)
                 return (
                   <div className="season" key={`${c.codtemporada}-${c.codequipo}-${i}`}>
                     <div className="accent" style={{ background: cMed(mediaC) || 'var(--line)' }} />
@@ -739,6 +752,7 @@ export default async function FichaJugadorV2({ cod, temporadaLabel }: { cod: str
                       </div>
                     </div>
                     {conv && <div className="s-conv">{conv}</div>}
+                    {nPorEtapa > 0 && <div className="s-conv">{notaPartidosPortero(nPorEtapa)}</div>}
                   </div>
                 )
               })}
