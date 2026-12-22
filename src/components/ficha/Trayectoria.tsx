@@ -9,6 +9,7 @@ import EscudoImg from '@/components/EscudoImg'
 import NombreEquipo from '@/components/NombreEquipo'
 import { nombreEquipo } from '@/lib/nombre'
 import { fmtNum } from '@/lib/formato'
+import { guantePartido } from '@/lib/cifraTemporada'
 import Sello from '@/components/Sello'
 import IndicadorLocal from '@/components/IndicadorLocal'
 import { tempLabel, fechaCorta, signoCls, conSigno, marcadorLocalVisitante, colorSigno } from '@/lib/jugador'
@@ -97,9 +98,9 @@ function PartidoFila({ p, portero }: { p: any; portero: boolean }) {
       <td className="text-center text-chalk-500" title={p.titular ? 'Titular' : 'Suplente'}>{p.titular ? 'T' : 'S'}</td>
       {/* MIN (columna madre también en móvil) */}
       <td className="text-center text-chalk-600 tabular-nums">{min}′</td>
-      {/* G (campo) / P0 (portero: guante si portería a cero) */}
+      {/* G (campo) / P0 (portero: guante si portería a cero; sin dato de encajados, sin guante) */}
       {portero ? (
-        <td className="text-center">{gc === 0 ? <Guante className="inline w-3.5 h-3.5" style={{ color: '#38bdf8' }} strokeWidth={2.25} /> : null}</td>
+        <td className="text-center">{guantePartido(p.goles_encajados) ? <Guante className="inline w-3.5 h-3.5" style={{ color: '#38bdf8' }} strokeWidth={2.25} /> : null}</td>
       ) : (
         <td className="text-center tabular-nums">
           {goles > 0

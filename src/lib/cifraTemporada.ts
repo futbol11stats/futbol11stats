@@ -13,3 +13,7 @@ export function terceraCifraTemporada(
     ? { valor: c.goles_encajados, etiqueta: 'GOLES ENC.', enContra: true }
     : { valor: c.goles, etiqueta: 'GOLES', enContra: false }
 }
+
+// Guante de portería a cero en una fila de partido de la trayectoria (portero). Solo con dato de encajados
+// igual a 0: que falte el dato (null) no es un 0, así que sin dato no hay guante.
+export const guantePartido = (golesEncajados: number | null | undefined): boolean => golesEncajados === 0
