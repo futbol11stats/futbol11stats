@@ -10,6 +10,8 @@ import { cacheJugador, V_PUNTOS } from '@/lib/cacheComp'
 import FichaJugadorV2 from '@/components/ficha/v2/FichaJugadorV2'
 import { fmtNum } from '@/lib/formato'
 import { OG_IMAGE } from '@/lib/seo'
+import { getCarreraV2 } from '@/lib/jugadorV2'
+import { totalesCarrera, descripcionJugador } from '@/lib/totalesCarrera'
 
 // La ficha de jugador la renderiza FichaJugadorV2. Este page.tsx conserva el generateMetadata, el canonical,
 // el redirect 308 al slug canónico y los exports de ISR; el JSON-LD (breadcrumb) lo emite FichaJugadorV2.
@@ -37,8 +39,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const equipo = j.equipo_actual_nombre ? ` del ${j.equipo_actual_nombre}` : ''
   const cat = j.categoria_rama ? ` en ${j.categoria_rama}` : ''
   const title = `${nombre} — estadísticas, trayectoria e hitos | Fútbol11Stats`
-  const description = `Estadísticas de ${nombre}${equipo}${cat}: ${fmtNum(j.pj_total)} partidos, ${fmtNum(j.goles_total)} goles, ` +
-    `ELO, ranking F11S y trayectoria completa en el fútbol aficionado de Madrid.`
+  // Partidos y goles de TODAS las competiciones (etapas de carrera, como Totales de la ficha; getCarreraV2 está
+  // en caché y lo pide también el render), no web_jugador.pj_total/goles_total, que son solo de liga.
+  const description = descripcionJugador(nombre, equipo, cat, totalesCarrera(await getCarreraV2(cod)), fmtNum)
   return {
     title,
     description,

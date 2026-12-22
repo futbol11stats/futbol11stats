@@ -32,6 +32,7 @@ import Echo from '@/components/ficha/v2/Echo'
 import Jornadas from '@/components/ficha/v2/Jornadas'
 import PorComp from '@/components/ficha/v2/PorComp'
 import { terceraCifraTemporada } from '@/lib/cifraTemporada'
+import { totalesCarrera, tituloSinDatoEnc } from '@/lib/totalesCarrera'
 import {
   Balon, Reloj, Camiseta, CamisetaHueca, TarjetaAmarilla, TarjetaDoble, TarjetaRoja, Guante,
   Estrella, Calendario,
@@ -274,10 +275,10 @@ export default async function FichaJugadorV2({ cod, temporadaLabel }: { cod: str
       { fechaOrden: b.fecha_fin, fase: faseCompeticion(b.nombre_comp, b.categoria_nivel) })
     || (a.orden_temporada ?? 0) - (b.orden_temporada ?? 0))
 
-  // Ficha SOLO-COPA: los agregados de VIDA (web_jugador) son estrictamente de LIGA -> en un jugador que solo ha
-  // jugado copa están a 0. Señal limpia del pipeline: pj_total = 0 AND temporadas = 0. Se OCULTA el bloque de
-  // vida (Totales, compañeros, ranking general, rating), NO la identidad ni el ELO (sí tienen valor).
-  const esSoloCopa = (j.pj_total ?? 0) === 0 && (j.temporadas ?? 0) === 0
+  // TOTALES de TODAS las competiciones (liga, copa y playoff) desde las etapas de carrera, no desde web_jugador
+  // (*_total y temporadas son solo de liga en el pipeline). Cuadran con «Temporadas» y la trayectoria; una ficha
+  // solo-copa ya no sale a 0, así que Totales se muestra también ahí (Fernando, 22/12). Ver lib/totalesCarrera.
+  const tot = totalesCarrera(carrera)
 
   const ventanas = ventanasForma(partidosTemp)
   const racha = racha5DePartidos(partidosTemp)
@@ -334,7 +335,7 @@ export default async function FichaJugadorV2({ cod, temporadaLabel }: { cod: str
   // `aside:true` -> el scroll-spy las ignora en desktop (columna sticky, siempre visible). Ver NavSpy.
   const secciones = ([
     { id: 's-nivel', label: 'Nivel', aside: true },
-    esSoloCopa ? null : { id: 's-totales', label: 'Totales', aside: true },   // vida (liga) -> se oculta en solo-copa
+    { id: 's-totales', label: 'Totales', aside: true },   // todas las competiciones (también en solo-copa)
     companeros.length ? { id: 's-mates', label: 'Compañeros', aside: true } : null,
     comps.length ? { id: 's-jornadas', label: 'Jornadas' } : null,
     partidosTemp.length ? { id: 's-forma', label: 'Rendimiento' } : null,
@@ -378,16 +379,16 @@ export default async function FichaJugadorV2({ cod, temporadaLabel }: { cod: str
   // la mera existencia de goles_encajados: un jugador de campo que actuó de portero de emergencia una vez
   // tiene ese dato y NO debe pasar por portero.
   const golesTile: [ReactNode, string, string] = portero
-    ? [<Guante size={13} key="i" />, fmtNum(j.porterias_cero_total), 'P. a cero']
-    : [<Balon size={13} key="i" />, fmtNum(j.goles_total), 'Goles']
+    ? [<Guante size={13} key="i" />, fmtNum(tot.porteriasCero), 'P. a cero']
+    : [<Balon size={13} key="i" />, fmtNum(tot.goles), 'Goles']
   // Dos filas por naturaleza del dato: arriba PARTICIPACIÓN (PJ·Min·Titular·Supl.), abajo EVENTOS
   // (Goles/P.a0 · TA · 2TA · TR). TA · 2TA · TR son DISJUNTAS (amarilla simple / doble amarilla / roja
   // directa) desde web_jugador_partidos, que las separa a nivel de evento. Ver getTarjetasTotales.
   const totales: Array<[ReactNode, string, string]> = [
-    [null, fmtNum(j.pj_total), 'PJ'],
-    [<Reloj size={13} key="i" />, fmtNum(j.minutos_total), 'Min'],
-    [<Camiseta size={13} key="i" />, fmtNum(j.titular_total), 'Titular'],
-    [<CamisetaHueca size={13} key="i" />, fmtNum(j.suplente_total), 'Supl.'],
+    [null, fmtNum(tot.pj), 'PJ'],
+    [<Reloj size={13} key="i" />, fmtNum(tot.minutos), 'Min'],
+    [<Camiseta size={13} key="i" />, fmtNum(tot.titular), 'Titular'],
+    [<CamisetaHueca size={13} key="i" />, fmtNum(tot.suplente), 'Supl.'],
     golesTile,
     [<span style={{ color: 'var(--card-y)', display: 'flex' }} key="i"><TarjetaAmarilla size={11} /></span>, fmtNum(tarjetas.amarillas), 'TA'],
     [<span style={{ color: 'var(--card-y)', display: 'flex' }} key="i"><TarjetaDoble size={12} /></span>, fmtNum(tarjetas.dobles), '2TA'],
@@ -396,13 +397,18 @@ export default async function FichaJugadorV2({ cod, temporadaLabel }: { cod: str
   // Totales de carrera que no caben en la parrilla principal (participación/eventos): recuento de temporadas
   // y, para porteros, goles encajados y GC por partido. Van en una segunda parrilla con tantas columnas como
   // fichas, así siempre queda una fila completa. Ver ficha actual (Totales de [slug]/page.tsx).
-  const gc = j.gc_pj != null ? med1(j.gc_pj) : '—'
-  const extras: Array<[ReactNode, string, string]> = []
+  // GC/partido = encajados / PJ de todas las competiciones. Encajados: solo etapas con dato; si alguna no lo
+  // tiene, «*» con el nº de partidos sin dato en el title.
+  const gc = tot.gcPorPartido != null ? med1(tot.gcPorPartido) : '—'
+  const encV: ReactNode = tot.pjSinDatoEnc > 0
+    ? <span title={tituloSinDatoEnc(tot.pjSinDatoEnc)}>{fmtNum(tot.golesEncajados)}*</span>
+    : fmtNum(tot.golesEncajados)
+  const extras: Array<[ReactNode, ReactNode, string]> = []
   if (portero) {
-    extras.push([<span style={{ color: 'var(--e0)', display: 'flex' }} key="i"><Balon size={13} /></span>, fmtNum(j.goles_encajados_total), 'Goles enc.'])   // balón rojo de goles en contra, como en las tarjetas de temporada
+    extras.push([<span style={{ color: 'var(--e0)', display: 'flex' }} key="i"><Balon size={13} /></span>, encV, 'Goles enc.'])   // balón rojo de goles en contra, como en las tarjetas de temporada
     extras.push([<Guante size={13} key="i" />, gc, 'GC/partido'])
   }
-  if (j.temporadas != null) extras.push([<Calendario size={13} key="i" />, fmtNum(j.temporadas), 'Temporadas'])
+  extras.push([<Calendario size={13} key="i" />, fmtNum(tot.temporadas), 'Temporadas'])
 
 
   return (
@@ -565,9 +571,8 @@ export default async function FichaJugadorV2({ cod, temporadaLabel }: { cod: str
             </div>
           </section>
 
-          {/* TOTALES — agregados de VIDA (liga). En una ficha solo-copa están a 0 -> se oculta el bloque entero
-              (mismo criterio que la ficha de equipo solo-copa: ocultar, no mostrar ceros). */}
-          {!esSoloCopa && (
+          {/* TOTALES — todas las competiciones, desde las etapas de carrera (lib/totalesCarrera). Sale también en
+              las fichas solo-copa: ya no son ceros. */}
           <section id="s-totales">
             <SectionHeader title="Totales" scope="Todas las temporadas" />
             <div className="totales">
@@ -607,7 +612,6 @@ export default async function FichaJugadorV2({ cod, temporadaLabel }: { cod: str
               </div>
             )}
           </section>
-          )}
 
           {/* COMPAÑEROS */}
           {companeros.length > 0 && (
@@ -752,11 +756,11 @@ export default async function FichaJugadorV2({ cod, temporadaLabel }: { cod: str
               <SectionHeader title="Trayectoria" scope="Todas las temporadas" />
               <div style={{ padding: '0 var(--pad)' }}>
                 <Trayectoria carrera={carreraOrd} portero={portero} codjugador={j.codjugador} railWrap />
-                {/* #7 Reparto titular/suplente y minutos totales de la carrera (web_jugador.*_total, LIGA) -> fuera en solo-copa. */}
-                {!esSoloCopa && (j.titular_total != null || j.suplente_total != null) && (
+                {/* #7 Reparto titular/suplente y minutos de la carrera, todas las competiciones (mismos totales que Totales). */}
+                {tot.pj > 0 && (
                   <p className="tray-note">
-                    <b>{fmtNum((j.titular_total ?? 0) + (j.suplente_total ?? 0))}</b> PJ · <b>{fmtNum(j.titular_total)}</b> como titular · <b>{fmtNum(j.suplente_total)}</b> como suplente
-                    {portero ? '' : <> · <b>{fmtNum(j.minutos_total)}</b> minutos</>}
+                    <b>{fmtNum(tot.titular + tot.suplente)}</b> PJ · <b>{fmtNum(tot.titular)}</b> como titular · <b>{fmtNum(tot.suplente)}</b> como suplente
+                    {portero ? '' : <> · <b>{fmtNum(tot.minutos)}</b> minutos</>}
                   </p>
                 )}
               </div>
