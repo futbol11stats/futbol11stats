@@ -107,8 +107,8 @@ function PartidoFila({ p, portero }: { p: any; portero: boolean }) {
             : <span className="text-chalk-700">0</span>}
         </td>
       )}
-      {/* GC (solo portero) */}
-      {portero && <td className="text-center tabular-nums">{gc > 0 ? <span className="text-chalk-400">{gc}</span> : <span className="text-chalk-700">0</span>}</td>}
+      {/* GC (solo portero). Sin dato de encajados: «—», no 0 */}
+      {portero && <td className="text-center tabular-nums">{p.goles_encajados == null ? <span className="text-chalk-700">—</span> : gc > 0 ? <span className="text-chalk-400">{gc}</span> : <span className="text-chalk-700">0</span>}</td>}
       {/* TA -> amarillas simples (las dobles van en su propia columna 2A) */}
       <td className="text-center tabular-nums">
         <span className="hidden sm:inline text-amber-300/90">{ta > 0 ? ta : ''}</span>
@@ -208,7 +208,7 @@ export default function Trayectoria({ carrera, portero, codjugador, railWrap = f
                   <td className="text-center text-chalk-400 tabular-nums">{c.pj}</td>
                   <td className="text-center text-chalk-600 tabular-nums">{fmtNum(c.minutos ?? 0)}</td>
                   <td className="text-center font-bold text-white tabular-nums">{portero ? (c.porterias_cero ?? 0) : c.goles}</td>
-                  {portero && <td className="text-center text-chalk-400 tabular-nums">{c.goles_encajados ?? 0}</td>}
+                  {portero && <td className="text-center text-chalk-400 tabular-nums">{fmtNum(c.goles_encajados)}</td>}
                   <td className="text-center text-chalk-600 tabular-nums">{c.tarjetas_amarillas ?? 0}</td>
                   <td className="text-center text-chalk-600 tabular-nums">{c.tarjetas_dobles ?? 0}</td>
                   <td className="text-center text-chalk-600 tabular-nums">{c.tarjetas_rojas ?? 0}</td>

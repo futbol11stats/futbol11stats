@@ -399,7 +399,7 @@ export default async function FichaJugadorV2({ cod, temporadaLabel }: { cod: str
   const gc = j.gc_pj != null ? med1(j.gc_pj) : '—'
   const extras: Array<[ReactNode, string, string]> = []
   if (portero) {
-    extras.push([<Balon size={13} key="i" />, fmtNum(j.goles_encajados_total), 'Goles enc.'])
+    extras.push([<span style={{ color: 'var(--e0)', display: 'flex' }} key="i"><Balon size={13} /></span>, fmtNum(j.goles_encajados_total), 'Goles enc.'])   // balón rojo de goles en contra, como en las tarjetas de temporada
     extras.push([<Guante size={13} key="i" />, gc, 'GC/partido'])
   }
   if (j.temporadas != null) extras.push([<Calendario size={13} key="i" />, fmtNum(j.temporadas), 'Temporadas'])
