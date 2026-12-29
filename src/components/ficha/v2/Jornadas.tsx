@@ -10,7 +10,7 @@ import {
   FlechaEntra, FlechaSale, Guion, Escudo,
 } from '@/components/iconos'
 import { derivarRol } from '@/lib/escala'
-import { porteriaACero } from '@/lib/porteroRanking'
+import { eventosJornada } from '@/lib/eventosJornada'
 import { marcadorLocalVisitante } from '@/lib/jugador'
 import { useComp } from './compStore'
 import type { CompAmbito, JornadaDatum } from '@/lib/jugadorV2'
@@ -105,17 +105,21 @@ export default function Jornadas({ comps, cortes }: { comps: CompAmbito[]; corte
   }
 
   // Carril de eventos: gol (×N), portería a cero, amarilla / doble amarilla / roja (cada una con su glifo).
+  // Banquillo (jugado=false): solo sus tarjetas, sin minutos ni puntos (regla en lib/eventosJornada).
   function eventos(d: JornadaDatum) {
-    if (d.estado.tipo !== 'valor') return null
-    const g = d.goles ?? 0
-    const items: ReactNode[] = []
-    if (g === 1) items.push(<span key="g" style={{ color: 'var(--e4)', display: 'inline-flex' }}><Balon size={12} /></span>)
-    else if (g > 1) items.push(<span key="g" style={{ color: 'var(--e4)', display: 'inline-flex', alignItems: 'center', gap: 1 }}><Balon size={12} /><span className="num" style={{ fontSize: 'var(--t-cap)', color: 'var(--e4)' }}>×{g}</span></span>)
-    if (porteriaACero(d.minutos, d.gc)) items.push(<span key="p0" style={{ color: 'var(--amber)', display: 'inline-flex' }}><Guante size={12} /></span>)
-    if ((d.amarillas ?? 0) > 0) items.push(<span key="ta" style={{ color: 'var(--card-y)', display: 'inline-flex' }}><TarjetaAmarilla size={11} /></span>)
-    if ((d.dobles ?? 0) > 0) items.push(<span key="td" style={{ color: 'var(--card-y)', display: 'inline-flex' }}><TarjetaDoble size={12} /></span>)
-    if ((d.rojas ?? 0) > 0) items.push(<span key="tr" style={{ color: 'var(--card-r)', display: 'inline-flex' }}><TarjetaRoja size={11} /></span>)
-    if (items.length === 0) return <span style={{ color: 'var(--ink-4)' }}>·</span>
+    const ev = eventosJornada(d)
+    if (!ev) return null
+    const g = ev.goles
+    const items: ReactNode[] = ev.eventos.map((e) => {
+      if (e === 'gol') return g === 1
+        ? <span key="g" style={{ color: 'var(--e4)', display: 'inline-flex' }}><Balon size={12} /></span>
+        : <span key="g" style={{ color: 'var(--e4)', display: 'inline-flex', alignItems: 'center', gap: 1 }}><Balon size={12} /><span className="num" style={{ fontSize: 'var(--t-cap)', color: 'var(--e4)' }}>×{g}</span></span>
+      if (e === 'p0') return <span key="p0" style={{ color: 'var(--amber)', display: 'inline-flex' }}><Guante size={12} /></span>
+      if (e === 'ta') return <span key="ta" style={{ color: 'var(--card-y)', display: 'inline-flex' }}><TarjetaAmarilla size={11} /></span>
+      if (e === 'td') return <span key="td" style={{ color: 'var(--card-y)', display: 'inline-flex' }}><TarjetaDoble size={12} /></span>
+      return <span key="tr" style={{ color: 'var(--card-r)', display: 'inline-flex' }}><TarjetaRoja size={11} /></span>
+    })
+    if (items.length === 0) return d.estado.tipo === 'banquillo' ? null : <span style={{ color: 'var(--ink-4)' }}>·</span>
     return <>{items}</>
   }
 

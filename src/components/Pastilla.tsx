@@ -22,7 +22,7 @@ export default function Pastilla({ pos, estimada, size = 'normal', className = '
   const dims = size === 'mini' ? 'px-1.5 py-0.5 rounded text-[length:var(--t-micro)]' : 'px-2.5 py-1 rounded-md text-sm'
   // font-body (Inter): la pastilla se ve IGUAL en todo el sitio, sin absorber la condensada de las tablas.
   return (
-    <span title={estimada ? 'Posición estimada por dorsal' : (POS_LABEL[pos] || pos)}
+    <span title={estimada ? 'Posición estimada' : (POS_LABEL[pos] || pos)}
       className={`flex-shrink-0 inline-flex items-center font-body font-bold ${dims} ${cls} ${className}`}>
       {pos}{estimada ? <span className="ml-px" aria-label="posición estimada">*</span> : null}
     </span>
