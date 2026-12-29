@@ -18,7 +18,7 @@ export function hashCols(cols: string): string {
 // Versión de los datos que salen de la PUNTUACIÓN de los jugadores (puntos, minutos, PJ, ELO de jugador, hitos, XI).
 // Va en la clave de todas esas lecturas. Súbela cuando el pipeline repuntúe el histórico: mismas columnas, valores
 // nuevos (hashCols no lo ve) y sin etiquetas para todas las fichas. Desplegar DESPUÉS de publicar, o se cachea lo viejo.
-export const V_PUNTOS = 'd7-20261229'
+export const V_PUNTOS = 'tarjetas-20261229'
 
 // Envuelve una lectura de competición en unstable_cache con etiquetas por grupo + temporada, para que el
 // endpoint /api/revalidate pueda invalidarla con revalidateTag('comp:<codgrupo>') / ('temporada:<cod>').
