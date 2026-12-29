@@ -51,8 +51,15 @@ export const cronoDesc = (a: PartidoCrono, b: PartidoCrono) =>
   claveFechaDesc(b.fecha_iso, b.fecha).localeCompare(claveFechaDesc(a.fecha_iso, a.fecha))
   || ((b.jornadaEtiqueta ?? 0) - (a.jornadaEtiqueta ?? 0))
 
-export function ventanasForma<T extends PartidoCrono & { puntos?: number | null }>(partidos: readonly T[]): Ventana[] {
-  const jug = ordenCronologico(partidos.filter((p) => p.puntos != null))
+// PARTIDO JUGADO = jugado === true, NO «fila con puntos». Una fila de banquillo (convocado sin entrar,
+// jugado=false) con tarjeta puede llevar puntos (negativos: los de la tarjeta), y no es un partido jugado: no
+// entra en las medias ni en «últimos partidos». Fila sin `jugado` (null/ausente) tampoco cuenta. Además hacen
+// falta puntos para promediar. Ver [[partidos-jugados-vs-convocatoria]] (spec §57).
+type PartidoForma = PartidoCrono & { puntos?: number | null; jugado?: boolean | null }
+const esJugadoConPuntos = (p: PartidoForma) => p.jugado === true && p.puntos != null
+
+export function ventanasForma<T extends PartidoForma>(partidos: readonly T[]): Ventana[] {
+  const jug = ordenCronologico(partidos.filter(esJugadoConPuntos))
   const pts = jug.map((p) => p.puntos as number)
   const media = (arr: number[]) => (arr.length ? arr.reduce((s, x) => s + x, 0) / arr.length : null)
   const mTemp = media(pts)
@@ -70,6 +77,6 @@ export function ventanasForma<T extends PartidoCrono & { puntos?: number | null 
 }
 
 // --- Últimos 3 partidos jugados de la temporada (más reciente primero) ---
-export function ultimosDePartidos<T extends PartidoCrono & { puntos?: number | null }>(partidos: readonly T[], n = 3): T[] {
-  return ordenCronologicoInverso(partidos.filter((p) => p.puntos != null)).slice(0, n)
+export function ultimosDePartidos<T extends PartidoForma>(partidos: readonly T[], n = 3): T[] {
+  return ordenCronologicoInverso(partidos.filter(esJugadoConPuntos)).slice(0, n)
 }

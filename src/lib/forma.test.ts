@@ -43,3 +43,26 @@ describe('bloque FORMA con competiciones mezcladas', () => {
       .toEqual(['27/09/2026', '19/09/2026', '12/09/2026'])
   })
 })
+
+// Banquillo con tarjeta (jugado=false) con puntos NEGATIVOS, la más reciente de todas: no es un partido jugado.
+// Con el criterio viejo («fila con puntos») entraba en las ventanas y en «últimos partidos».
+describe('bloque FORMA: solo cuenta jugado=true', () => {
+  const BANQ = [
+    { jornada: 5, fecha: '04/10/2026', puntos: -2, resultado: 'P', jugado: false },
+    { jornada: 6, fecha: '11/10/2026', puntos: -3, resultado: 'G', jugado: false },
+  ]
+  const SIN_FLAG = { jornada: 7, fecha: '18/10/2026', puntos: 5, resultado: 'G' }
+  const TODO = [...MEZCLA, ...BANQ.map(aPartidoCrono), aPartidoCrono(SIN_FLAG)]
+
+  it('las ventanas ignoran el banquillo con tarjeta (y la fila sin flag): igual que sin ellas', () => {
+    const v = ventanasForma(TODO)
+    expect(v).toEqual(ventanasForma(MEZCLA))
+    expect(v.find((x) => x.label === 'Últimas 5')?.media).toBe(2)
+    expect(v.find((x) => x.label === 'Temporada')?.pj).toBe(7)
+  })
+
+  it('«últimos partidos» no incluye filas de banquillo', () => {
+    expect(ultimosDePartidos(TODO, 3).map((p) => p.fecha))
+      .toEqual(['27/09/2026', '19/09/2026', '12/09/2026'])
+  })
+})
