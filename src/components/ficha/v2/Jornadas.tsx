@@ -11,6 +11,7 @@ import {
 } from '@/components/iconos'
 import { derivarRol } from '@/lib/escala'
 import { eventosJornada } from '@/lib/eventosJornada'
+import { valorBarra } from '@/lib/barraJornada'
 import { marcadorLocalVisitante } from '@/lib/jugador'
 import { useComp } from './compStore'
 import type { CompAmbito, JornadaDatum } from '@/lib/jugadorV2'
@@ -72,28 +73,42 @@ export default function Jornadas({ comps, cortes }: { comps: CompAmbito[]; corte
 
   const jug = comp.jornadas.filter((x) => x.estado.tipo === 'valor') as Array<JornadaDatum & { estado: { tipo: 'valor'; v: number } }>
   const vals = jug.map((x) => x.estado.v)
-  const maxP = Math.max(...vals, 1)
-  const minP = Math.min(...vals, 0)
+  // La escala incluye las barras de banquillo con tarjeta (su -1 tiene que caber abajo); la MEDIA no (sigue
+  // siendo de partidos jugados).
+  const barras = comp.jornadas.map((x) => valorBarra(x.estado)).filter((v): v is number => v != null)
+  const maxP = Math.max(...barras, 1)
+  const minP = Math.min(...barras, 0)
   const media = jug.length ? vals.reduce((a, b) => a + b, 0) / jug.length : 0
   const avgTop = 108 - Math.round((media / maxP) * POS_H)
 
   function barra(d: JornadaDatum) {
     if (d.estado.tipo === 'no_jugo') return (<><div className="pos"><div className="bar aus" /></div><div className="neg" /></>)
-    // Banquillo (convocado sin entrar): punto gris en la base, sin cifra ni barra. Distinto de "no convocado"
-    // (línea discontinua .bar aus) y de "jugó" (barra con valor); fuera de la media (no es estado 'valor').
-    if (d.estado.tipo === 'banquillo') return (<><div className="pos"><span className="banq" /></div><div className="neg" /></>)
+    // Banquillo (convocado sin entrar): punto gris en la base. Distinto de "no convocado" (línea discontinua
+    // .bar aus) y de "jugó"; fuera de la media (no es estado 'valor'). Con tarjeta (puntos no nulos): además su
+    // barra y su cifra, igual que un partido jugado (lib/barraJornada).
+    if (d.estado.tipo === 'banquillo') {
+      const vb = valorBarra(d.estado)
+      if (vb == null) return (<><div className="pos"><span className="banq" /></div><div className="neg" /></>)
+      if (vb >= 0) return barraValor(vb)
+      return barraValor(vb, <span className="banq" />)
+    }
     // Con su otro equipo (vínculo filial/primer equipo, ida y vuelta): jugó esa jornada en otra competición. No es
     // desconvocado: flecha doble en la base, con el equipo en el tooltip.
     if (d.estado.tipo === 'otro_equipo') return (<><div className="pos"><span className="otro-eq" title={`Con su otro equipo${d.estado.equipo ? ` · ${d.estado.equipo}` : ''}`}>⇄</span></div><div className="neg" /></>)
     if (d.estado.tipo !== 'valor') return (<><div className="pos" /><div className="neg" /></>)
-    const v = d.estado.v
+    return barraValor(d.estado.v)
+  }
+
+  // Barra + cifra de un valor de puntos (jugado o banquillo con tarjeta). `base`: lo que va en la mitad positiva
+  // cuando la barra es negativa (el punto de banquillo).
+  function barraValor(v: number, base?: ReactNode) {
     if (v === 0) return (<><div className="pos"><div className="chip" style={{ background: 'var(--e1)', color: '#0a1628' }}>0</div><div className="bar cero" /></div><div className="neg" /></>)
     if (v > 0) {
       const h = Math.max(5, Math.round((v / maxP) * POS_H)); const col = cPts(v, cortes)
       return (<><div className="pos"><div className="chip" style={{ background: col }}>{v}</div><div className="bar" style={{ height: h, background: col }} /></div><div className="neg" /></>)
     }
     const h = Math.max(5, Math.round((Math.abs(v) / Math.max(Math.abs(minP), 1)) * NEG_H))
-    return (<><div className="pos" /><div className="neg"><div className="bar down" style={{ height: h, background: 'var(--e0)' }} /><div className="chip" style={{ background: 'var(--e0)', color: '#0a1628' }}>{v}</div></div></>)
+    return (<><div className="pos">{base}</div><div className="neg"><div className="bar down" style={{ height: h, background: 'var(--e0)' }} /><div className="chip" style={{ background: 'var(--e0)', color: '#0a1628' }}>{v}</div></div></>)
   }
 
   // #7 Carril de ELO por jornada: pastilla con el Δ ELO (verde sube, rojo baja), SIN barra. Va en la misma columna

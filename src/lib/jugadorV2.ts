@@ -286,7 +286,8 @@ export type JornadaDatum = {
   ronda?: string | null   // COPA: texto de la ronda ("Fase de grupos", "Final"...) -> el front lo muestra en vez de "J N"
   // otro_equipo: el equipo jugó y él no tiene acta aquí, pero sí con su otro equipo esa jornada (vínculo, ida y
   // vuelta; ver lib/tramoEtapa.ts). No es desconvocado.
-  estado: { tipo: 'valor'; v: number } | { tipo: 'no_jugo' } | { tipo: 'banquillo' } | { tipo: 'sin_dato' } | { tipo: 'otro_equipo'; equipo: string | null }
+  // banquillo.v: puntos de una fila de banquillo con tarjeta (jugado=false, puntos no nulos; negativos). null si no lleva.
+  estado: { tipo: 'valor'; v: number } | { tipo: 'no_jugo' } | { tipo: 'banquillo'; v?: number | null } | { tipo: 'sin_dato' } | { tipo: 'otro_equipo'; equipo: string | null }
   goles?: number; amarillas?: number; dobles?: number; rojas?: number; gc?: number | null
   eloDelta?: number | null   // #7 Δ ELO del partido, para el carril de ELO por jornada
   titular?: boolean; minutos?: number; rol?: RolPartido
@@ -404,7 +405,8 @@ export async function getAmbitoTemporada(cod: string, codtemp: string): Promise<
           codacta: acta, jornada: p.jornada, ronda: p.ronda_label ?? null,
           // jugado=false = convocado sin entrar (banquillo): estado propio -> NO barra de valor (no puntúa 0 ni
           // entra en la media/recuento) y distinto de "no convocado" (ausencia). Ver [[partidos-jugados-vs-convocatoria]].
-          estado: p.jugado === false ? { tipo: 'banquillo' } : { tipo: 'valor', v: p.puntos ?? 0 },
+          // Con tarjeta lleva sus puntos (banquillo.v): el gráfico pinta su barra, pero sigue siendo banquillo.
+          estado: p.jugado === false ? { tipo: 'banquillo', v: p.puntos ?? null } : { tipo: 'valor', v: p.puntos ?? 0 },
           goles: p.goles ?? 0, amarillas: p.amarillas ?? 0, dobles: p.dobles_amarilla ?? 0,
           rojas: p.rojas ?? 0, gc: p.goles_encajados ?? null, eloDelta: p.elo_delta ?? null, titular: !!p.titular, minutos: p.minutos ?? 0, rol,
           rivalNombre: p.rival_nombre ?? null, rivalEscudo: p.rival_escudo ?? null,
@@ -420,7 +422,7 @@ export async function getAmbitoTemporada(cod: string, codtemp: string): Promise<
     // Tag SOLO jugador:<cod> (NO temporada:), como getPartidosTemporada: hechos de partido del jugador; el
     // temporada:<activa> nocturno los invalidaba en balde y enfriaba la ficha. Rebaremo cubierto por el censo
     // jugador: de `_revalidar.py --temporada <c>`. Clave conserva codtemp (caché por temporada).
-  }, ['getAmbitoTemporada', V_PUNTOS, 'copa-acta-fc-prov-tramo-clubgrupo', cod, String(codtemp)], cod)   // -prov: marca de provisional (computa). copa-acta-fc: codacta + orden fecha (bugs 1/2) + resultado favor-contra
+  }, ['getAmbitoTemporada', V_PUNTOS, 'copa-acta-fc-prov-tramo-clubgrupo-banqpts', cod, String(codtemp)], cod)   // -banqpts: banquillo.v (puntos de banquillo con tarjeta, 30/12). -prov: marca de provisional (computa). copa-acta-fc: codacta + orden fecha (bugs 1/2) + resultado favor-contra
 }
 
 // --- Forma: ventanas de últimas 5 / 10 / temporada sobre los partidos JUGADOS de la temporada ---
