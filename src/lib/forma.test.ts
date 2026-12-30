@@ -44,25 +44,45 @@ describe('bloque FORMA con competiciones mezcladas', () => {
   })
 })
 
-// Banquillo con tarjeta (jugado=false) con puntos NEGATIVOS, la más reciente de todas: no es un partido jugado.
-// Con el criterio viejo («fila con puntos») entraba en las ventanas y en «últimos partidos».
-describe('bloque FORMA: solo cuenta jugado=true', () => {
-  const BANQ = [
-    { jornada: 5, fecha: '04/10/2026', puntos: -2, resultado: 'P', jugado: false },
-    { jornada: 6, fecha: '11/10/2026', puntos: -3, resultado: 'G', jugado: false },
-  ]
-  const SIN_FLAG = { jornada: 7, fecha: '18/10/2026', puntos: 5, resultado: 'G' }
-  const TODO = [...MEZCLA, ...BANQ.map(aPartidoCrono), aPartidoCrono(SIN_FLAG)]
+// Banquillo con tarjeta (jugado=false): su punto (negativo) RESTA en la ventana en cuyo periodo cae, pero no
+// cuenta como partido ni sale en «últimos partidos». Caso real: 732695 en 2026-27 (datos de puntos y fechas
+// ilustrativos con la misma forma: 5 jugados 3+3+1+1+2 = 10, amarilla en el banquillo de J4 = -1).
+describe('bloque FORMA: banquillo con tarjeta', () => {
+  const C732695 = [
+    { jornada: 1, fecha: '13/09/2026', puntos: 3, jugado: true },
+    { jornada: 2, fecha: '20/09/2026', puntos: 3, jugado: true },
+    { jornada: 3, fecha: '27/09/2026', puntos: null, jugado: false },
+    { jornada: 4, fecha: '04/10/2026', puntos: -1, jugado: false },
+    { jornada: 5, fecha: '11/10/2026', puntos: 1, jugado: true },
+    { jornada: 6, fecha: '18/10/2026', puntos: 1, jugado: true },
+    { jornada: 7, fecha: '25/10/2026', puntos: null, jugado: false },
+    { jornada: 14, fecha: '20/12/2026', puntos: 2, jugado: true },
+  ].map(aPartidoCrono)
 
-  it('las ventanas ignoran el banquillo con tarjeta (y la fila sin flag): igual que sin ellas', () => {
-    const v = ventanasForma(TODO)
-    expect(v).toEqual(ventanasForma(MEZCLA))
-    expect(v.find((x) => x.label === 'Últimas 5')?.media).toBe(2)
-    expect(v.find((x) => x.label === 'Temporada')?.pj).toBe(7)
+  it('732695: 5 PJ, 9 puntos, 1,8 en las tres ventanas', () => {
+    for (const v of ventanasForma(C732695)) {
+      expect(v.pj).toBe(5)
+      expect(v.media).toBeCloseTo(1.8, 9)
+    }
+  })
+
+  it('el banquillo fuera del periodo de la ventana no resta en ella; en «Temporada» sí', () => {
+    // Jugados J1 4, J2 3, J5 1, J6 1, J14 2 (= 11). Banquillo J0 -3 (ANTES del primer jugado) y J4 -1 (dentro).
+    const ps = [...[{ jornada: 0, fecha: '06/09/2026', puntos: -3, jugado: false },
+                    { jornada: 1, fecha: '13/09/2026', puntos: 4, jugado: true }].map(aPartidoCrono), ...C732695.slice(1)]
+    const [u5, u10, temp] = ventanasForma(ps)
+    expect(u5.media).toBeCloseTo((11 - 1) / 5, 9)        // J0 fuera del periodo J1..J14
+    expect(u10.media).toBeCloseTo((11 - 1) / 5, 9)
+    expect(temp.media).toBeCloseTo((11 - 1 - 3) / 5, 9)  // = media de los totales
+    expect(u5.delta).toBeCloseTo(2 - 1.4, 9)
   })
 
   it('«últimos partidos» no incluye filas de banquillo', () => {
-    expect(ultimosDePartidos(TODO, 3).map((p) => p.fecha))
-      .toEqual(['27/09/2026', '19/09/2026', '12/09/2026'])
+    expect(ultimosDePartidos(C732695, 3).map((p) => p.jornadaEtiqueta)).toEqual([14, 6, 5])
+  })
+
+  it('fila sin flag jugado: ni partido ni banquillo', () => {
+    const v = ventanasForma([...C732695, aPartidoCrono({ jornada: 15, fecha: '27/12/2026', puntos: 9 })])
+    expect(v[2]).toEqual(ventanasForma(C732695)[2])
   })
 })

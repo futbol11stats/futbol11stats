@@ -52,27 +52,38 @@ export const cronoDesc = (a: PartidoCrono, b: PartidoCrono) =>
   || ((b.jornadaEtiqueta ?? 0) - (a.jornadaEtiqueta ?? 0))
 
 // PARTIDO JUGADO = jugado === true, NO «fila con puntos». Una fila de banquillo (convocado sin entrar,
-// jugado=false) con tarjeta puede llevar puntos (negativos: los de la tarjeta), y no es un partido jugado: no
-// entra en las medias ni en «últimos partidos». Fila sin `jugado` (null/ausente) tampoco cuenta. Además hacen
+// jugado=false) con tarjeta lleva puntos (negativos: los de la tarjeta), y no es un partido jugado: no cuenta
+// como partido (pj) ni sale en «últimos partidos». Fila sin `jugado` (null/ausente) tampoco cuenta. Además hacen
 // falta puntos para promediar. Ver [[partidos-jugados-vs-convocatoria]] (spec §57).
 type PartidoForma = PartidoCrono & { puntos?: number | null; jugado?: boolean | null }
 const esJugadoConPuntos = (p: PartidoForma) => p.jugado === true && p.puntos != null
+const esBanquilloConPuntos = (p: PartidoForma) => p.jugado === false && p.puntos != null
 
+// Los puntos de banquillo SÍ restan (Fernando, 30/12):
+//  · Cada ventana de N = (puntos de sus N partidos jugados + puntos de banquillo cuya fecha cae entre la del
+//    primero y la del último de esos partidos, ambas incluidas) / N partidos jugados.
+//  · «Temporada» = (puntos de todos los jugados + TODOS los de banquillo) / jugados: coincide con la media de
+//    los totales (pts_fantasy / pj de la carrera), también si la tarjeta del banquillo cae antes del primer
+//    partido o después del último.
 export function ventanasForma<T extends PartidoForma>(partidos: readonly T[]): Ventana[] {
   const jug = ordenCronologico(partidos.filter(esJugadoConPuntos))
-  const pts = jug.map((p) => p.puntos as number)
-  const media = (arr: number[]) => (arr.length ? arr.reduce((s, x) => s + x, 0) / arr.length : null)
-  const mTemp = media(pts)
+  const banq = partidos.filter(esBanquilloConPuntos)
+  const clave = (p: PartidoCrono) => claveFecha(p.fecha_iso, p.fecha)
+  const suma = (arr: readonly PartidoForma[]) => arr.reduce((s, p) => s + (p.puntos as number), 0)
+  const mTemp = jug.length ? (suma(jug) + suma(banq)) / jug.length : null
   const win = (n: number) => {
-    const s = pts.slice(-n)
-    const m = media(s)
-    return { media: m, pj: s.length, delta: m != null && mTemp != null ? m - mTemp : null }
+    const s = jug.slice(-n)
+    if (!s.length) return { media: null, pj: 0, delta: null }
+    const desde = clave(s[0]), hasta = clave(s[s.length - 1])
+    const extra = suma(banq.filter((b) => { const k = clave(b); return k >= desde && k <= hasta }))
+    const m = (suma(s) + extra) / s.length
+    return { media: m, pj: s.length, delta: mTemp != null ? m - mTemp : null }
   }
   const w5 = win(5), w10 = win(10)
   return [
     { label: 'Últimas 5', ...w5 },
     { label: 'Últimas 10', ...w10 },
-    { label: 'Temporada', media: mTemp, pj: pts.length, delta: null },
+    { label: 'Temporada', media: mTemp, pj: jug.length, delta: null },
   ]
 }
 
