@@ -11,7 +11,7 @@ import {
 } from '@/components/iconos'
 import { derivarRol } from '@/lib/escala'
 import { eventosJornada } from '@/lib/eventosJornada'
-import { valorBarra } from '@/lib/barraJornada'
+import { valorBarra, mediaJornadas } from '@/lib/barraJornada'
 import { marcadorLocalVisitante } from '@/lib/jugador'
 import { useComp } from './compStore'
 import type { CompAmbito, JornadaDatum } from '@/lib/jugadorV2'
@@ -71,20 +71,18 @@ export default function Jornadas({ comps, cortes }: { comps: CompAmbito[]; corte
   }, [sel])
   if (!comp) return null
 
-  const jug = comp.jornadas.filter((x) => x.estado.tipo === 'valor') as Array<JornadaDatum & { estado: { tipo: 'valor'; v: number } }>
-  const vals = jug.map((x) => x.estado.v)
-  // La escala incluye las barras de banquillo con tarjeta (su -1 tiene que caber abajo); la MEDIA no (sigue
-  // siendo de partidos jugados).
+  // La escala incluye las barras de banquillo con tarjeta (su -1 tiene que caber abajo). La MEDIA también resta
+  // sus puntos, pero divide por partidos jugados: igual que la media de los totales (lib/barraJornada).
   const barras = comp.jornadas.map((x) => valorBarra(x.estado)).filter((v): v is number => v != null)
   const maxP = Math.max(...barras, 1)
   const minP = Math.min(...barras, 0)
-  const media = jug.length ? vals.reduce((a, b) => a + b, 0) / jug.length : 0
+  const media = mediaJornadas(comp.jornadas.map((x) => x.estado))
   const avgTop = 108 - Math.round((media / maxP) * POS_H)
 
   function barra(d: JornadaDatum) {
     if (d.estado.tipo === 'no_jugo') return (<><div className="pos"><div className="bar aus" /></div><div className="neg" /></>)
     // Banquillo (convocado sin entrar): punto gris en la base. Distinto de "no convocado" (línea discontinua
-    // .bar aus) y de "jugó"; fuera de la media (no es estado 'valor'). Con tarjeta (puntos no nulos): además su
+    // .bar aus) y de "jugó"; no cuenta como partido en la media. Con tarjeta (puntos no nulos): además su
     // barra y su cifra, igual que un partido jugado (lib/barraJornada).
     if (d.estado.tipo === 'banquillo') {
       const vb = valorBarra(d.estado)

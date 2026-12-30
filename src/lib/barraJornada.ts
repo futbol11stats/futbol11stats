@@ -11,3 +11,15 @@ export function valorBarra(estado: EstadoJornada): number | null {
   if (estado.tipo === 'banquillo' && estado.v != null) return estado.v
   return null
 }
+
+// Media de la línea de la gráfica = (puntos de los partidos jugados + puntos de banquillo con tarjeta) / partidos
+// jugados, igual que la media de los totales (pts_fantasy / pj). El banquillo resta pero no cuenta como partido.
+// Sin partidos jugados: 0 (la gráfica no pinta media útil).
+export function mediaJornadas(estados: readonly EstadoJornada[]): number {
+  let suma = 0, pj = 0
+  for (const e of estados) {
+    if (e.tipo === 'valor') { suma += e.v ?? 0; pj++ }
+    else if (e.tipo === 'banquillo' && e.v != null) suma += e.v
+  }
+  return pj ? suma / pj : 0
+}

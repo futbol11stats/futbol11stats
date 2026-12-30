@@ -1,5 +1,17 @@
 import { describe, it, expect } from 'vitest'
-import { valorBarra } from './barraJornada'
+import { valorBarra, mediaJornadas } from './barraJornada'
+
+describe('mediaJornadas', () => {
+  it('732695 en 2026-27: (3+3+1+1+2 jugados - 1 banquillo con amarilla) / 5 = 1,8', () => {
+    const e = [{ tipo: 'valor', v: 3 }, { tipo: 'valor', v: 3 }, { tipo: 'banquillo', v: null }, { tipo: 'banquillo', v: -1 },
+      { tipo: 'valor', v: 1 }, { tipo: 'valor', v: 1 }, ...Array.from({ length: 6 }, () => ({ tipo: 'banquillo', v: null })),
+      { tipo: 'no_jugo' }, { tipo: 'valor', v: 2 }]
+    expect(mediaJornadas(e)).toBeCloseTo(1.8, 9)
+  })
+  it('sin partidos jugados: 0', () => {
+    expect(mediaJornadas([{ tipo: 'banquillo', v: -1 }, { tipo: 'no_jugo' }])).toBe(0)
+  })
+})
 
 describe('valorBarra', () => {
   it('banquillo con tarjeta (-1): pinta su barra de -1', () => {
